@@ -1,0 +1,32 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Package } from "lucide-react";
+import { createHankinta } from "@/lib/api/acquisitions";
+import type { HankintatiedotCreate } from "@/lib/types";
+import AcquisitionForm from "@/components/ui/AcquisitionForm";
+
+export default function NewAcquisitionPage() {
+  const router = useRouter();
+
+  async function handleSubmit(data: HankintatiedotCreate) {
+    await createHankinta(data);
+    router.push("/acquisitions");
+  }
+
+  return (
+    <div>
+      <div className="page-header">
+        <div className="page-header__title">
+          <Link href="/acquisitions" className="btn-icon">
+            <ArrowLeft size={18} />
+          </Link>
+          <Package size={22} color="var(--accent)" />
+          <h1 style={{ fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>Add Acquisition</h1>
+        </div>
+      </div>
+      <AcquisitionForm onSubmit={handleSubmit} cancelHref="/acquisitions" submitLabel="Create Acquisition" />
+    </div>
+  );
+}
