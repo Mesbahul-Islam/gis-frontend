@@ -12,9 +12,12 @@ export async function getHankintatiedotPage(page = 1, pageSize = 25): Promise<Ha
 }
 
 export async function getHankintatiedotByTaksoni(taksoninNro: number): Promise<Hankintatiedot[]> {
-  // Fetch all acquisitions for a specific taxon by filtering
-  const all = await apiFetch<Hankintatiedot[]>(`/hankintatiedot/?page=1&page_size=1000`);
-  return all.filter((h) => h.taksonin_nro === taksoninNro);
+  // Fetch the paginated response object instead of assuming an array
+  const data = await apiFetch<HankintatiedotPage>(`/hankintatiedot/?page=1&page_size=1000`);
+  
+  // Access the items array within the paginated object to filter
+  const items = data?.items ?? [];
+  return items.filter((h) => h.taksonin_nro === taksoninNro);
 }
 
 export async function getHankinta(id: number): Promise<Hankintatiedot> {
