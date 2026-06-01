@@ -14,7 +14,13 @@ function getBaseUrl(): string {
   if (typeof window !== "undefined") {
     return "/api/proxy";
   }
-  return process.env.NEXT_PUBLIC_GARDEN_API_URL ?? "https://puutarhakanta-api.onrender.com";
+  
+  const apiUrl = process.env.NEXT_PUBLIC_GARDEN_API_URL;
+  if (!apiUrl) {
+    console.warn("Warning: NEXT_PUBLIC_GARDEN_API_URL is not defined in your environment variables.");
+  }
+  
+  return apiUrl ?? "";
 }
 
 function getToken(): string | null {
