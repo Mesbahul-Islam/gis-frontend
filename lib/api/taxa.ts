@@ -8,8 +8,7 @@ export async function getTaksonit(page = 1, pageSize = 25, search?: string): Pro
 }
 
 export async function getTaksoniCount(): Promise<number> {
-  const data = await apiFetch<{ count: number }>("/taksoni/count");
-  return data.count;
+  return apiFetch<number>("/taksoni/count");
 }
 
 export async function getTaksoni(id: number): Promise<Taksoni> {

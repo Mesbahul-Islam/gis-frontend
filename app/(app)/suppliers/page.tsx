@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, Loader2, Truck } from "lucide-react";
-import { getLahettajat, deleteLahettaja, getLahettajaCount } from "@/lib/api/suppliers";
+import { getLahettajat, deleteLahettaja } from "@/lib/api/suppliers";
 import { isAuthenticated } from "@/lib/api/client";
 import type { Lahettaja } from "@/lib/types";
 import SearchBar from "@/components/ui/SearchBar";
@@ -15,6 +15,7 @@ const PAGE_SIZE = 25;
 export default function SuppliersPage() {
   const [items, setItems] = useState<Lahettaja[]>([]);
   const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -38,18 +39,10 @@ export default function SuppliersPage() {
     setLoading(true);
     setError("");
     try {
-      const skip = (page - 1) * PAGE_SIZE;
-      const data = await getLahettajat(skip, PAGE_SIZE, debouncedSearch || undefined);
-      setItems(data);
-
-      if (!debouncedSearch) {
-        const count = await getLahettajaCount();
-        setTotal(count);
-      } else if (data.length < PAGE_SIZE && page === 1) {
-        setTotal(data.length);
-      } else {
-        setTotal((prev) => Math.max(prev, skip + data.length));
-      }
+      const data = await getLahettajat(page, PAGE_SIZE, debouncedSearch || undefined);
+      setItems(data.items);
+      setTotal(data.total);
+      setPages(data.pages);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load suppliers");
     } finally {
@@ -70,8 +63,6 @@ export default function SuppliersPage() {
       alert(err instanceof Error ? err.message : "Delete failed");
     }
   }
-
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div>

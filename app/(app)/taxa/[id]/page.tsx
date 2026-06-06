@@ -169,7 +169,7 @@ export default function TaxonDetailPage() {
                     <td>{a.hankintanimi ?? "—"}</td>
                     <td>{a.lahettajanro}</td>
                     <td style={{ color: "var(--muted)" }}>{a.saapumispvm ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{a.vuosi ?? "—"}</td>
+                    <td style={{ color: "var(--muted)" }}>{a.vuosiluku ?? a.vuosi ?? "—"}</td>
                     <td>
                       {authed && (
                         <div style={{ display: "flex", gap: "0.25rem" }}>

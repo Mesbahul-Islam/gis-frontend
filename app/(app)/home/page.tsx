@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Leaf, Truck, LogIn } from "lucide-react";
 import { apiFetch, isAuthenticated } from "@/lib/api/client";
 import { getLahettajaCount } from "@/lib/api/suppliers";
-import type { Lahettaja, TaksoniPage } from "@/lib/types";
+import type { TaksoniPage } from "@/lib/types";
 
 interface Stats {
   taxa: number;
@@ -21,24 +21,14 @@ export default function HomePage() {
     setAuthed(isAuthenticated());
     async function load() {
       try {
-        const [taxaPage, suppliers] = await Promise.allSettled([
+        const [taxaPage, supplierCount] = await Promise.allSettled([
           apiFetch<TaksoniPage>("/taksoni/?page=1&page_size=1"),
-          apiFetch<Lahettaja[]>("/lahettaja/?skip=0&limit=1"),
+          getLahettajaCount(),
         ]);
 
-        const taxaData = taxaPage.status === "fulfilled" ? taxaPage.value : null;
-        const suppliersData = suppliers.status === "fulfilled" ? suppliers.value : [];
-
-        let supplierCount = 0;
-        try {
-          supplierCount = await getLahettajaCount();
-        } catch {
-          supplierCount = Array.isArray(suppliersData) ? suppliersData.length : 0;
-        }
-
         setStats({
-          taxa: taxaData?.total ?? 0,
-          suppliers: supplierCount,
+          taxa: taxaPage.status === "fulfilled" ? (taxaPage.value?.total ?? 0) : 0,
+          suppliers: supplierCount.status === "fulfilled" ? supplierCount.value : 0,
         });
       } finally {
         setLoading(false);

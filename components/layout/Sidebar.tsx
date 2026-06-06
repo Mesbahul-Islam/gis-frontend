@@ -44,12 +44,16 @@ export default function Sidebar() {
   }
 
   const sidebarWidth = collapsed ? "60px" : "240px";
+  const acquisitionMatch = pathname.match(/^\/acquisitions\/(\d+)/);
+  const acquisitionId = acquisitionMatch ? acquisitionMatch[1] : null;
 
   const content = (
     <div
       style={{
         width: sidebarWidth,
-        minHeight: "100vh",
+        height: "100vh",
+        position: "sticky",
+        top: 0,
         background: "var(--surface)",
         borderRight: "1px solid var(--border)",
         display: "flex",
@@ -124,6 +128,38 @@ export default function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Acquisition sub-navigation */}
+        {!collapsed && acquisitionId && authed && (
+          <div style={{ borderLeft: "2px solid var(--border)", marginLeft: "1.5rem" }}>
+            {[
+              { href: `/acquisitions/${acquisitionId}`, label: "Overview", exact: true },
+              { href: `/acquisitions/${acquisitionId}/alkuperatiedot`, label: "Origin Data", exact: false },
+              { href: `/acquisitions/${acquisitionId}/cultivation-purpose`, label: "Cultivation Purpose", exact: false },
+            ].map(({ href, label, exact }) => {
+              const subActive = exact ? pathname === href : pathname.startsWith(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileOpen(false)}
+                  style={{
+                    display: "block",
+                    padding: "0.4rem 0.75rem",
+                    color: subActive ? "var(--accent)" : "var(--muted)",
+                    textDecoration: "none",
+                    fontSize: "0.8125rem",
+                    fontWeight: subActive ? 600 : 400,
+                    borderLeft: subActive ? "2px solid var(--accent)" : "2px solid transparent",
+                    marginLeft: "-2px",
+                  }}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* Auth button */}
@@ -137,12 +173,14 @@ export default function Sidebar() {
               gap: "0.5rem",
               justifyContent: collapsed ? "center" : "flex-start",
               background: "none",
-              border: "none",
+              border: "1px solid var(--destructive)",
+              borderRadius: "4px",
               cursor: "pointer",
-              color: "var(--muted)",
+              color: "var(--destructive)",
               fontSize: "0.875rem",
+              fontWeight: 500,
               width: "100%",
-              padding: "0.375rem",
+              padding: collapsed ? "0.375rem" : "0.375rem 0.625rem",
             }}
           >
             <LogOut size={16} />

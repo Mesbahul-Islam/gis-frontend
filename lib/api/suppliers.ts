@@ -1,10 +1,32 @@
 import { apiFetch } from "./client";
-import type { Lahettaja, LahettajaCreate } from "../types";
+import type { Lahettaja, LahettajaCreate, LahettajaPage } from "../types";
 
-export async function getLahettajat(skip = 0, limit = 25, search?: string): Promise<Lahettaja[]> {
-  const params = new URLSearchParams({ skip: String(skip), limit: String(limit) });
+export async function getLahettajat(page = 1, pageSize = 25, search?: string): Promise<LahettajaPage> {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
   if (search) params.set("search", search);
-  return apiFetch<Lahettaja[]>(`/lahettaja/?${params}`);
+  const res = await apiFetch<LahettajaPage | Lahettaja[]>(`/lahettaja/?${params}`);
+  if (Array.isArray(res)) {
+    // Legacy format: server returned raw array — adapt to paginated shape client-side
+    const filtered = search
+      ? res.filter((s) => {
+          const q = search.toLowerCase();
+          return (
+            s.lahettajan_nimi?.toLowerCase().includes(q) ||
+            s.hakunimi?.toLowerCase().includes(q) ||
+            s.maa?.toLowerCase().includes(q)
+          );
+        })
+      : res;
+    const start = (page - 1) * pageSize;
+    return {
+      items: filtered.slice(start, start + pageSize),
+      total: filtered.length,
+      page,
+      page_size: pageSize,
+      pages: Math.max(1, Math.ceil(filtered.length / pageSize)),
+    };
+  }
+  return res;
 }
 
 export async function getLahettajaCount(): Promise<number> {

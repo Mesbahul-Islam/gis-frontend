@@ -61,6 +61,14 @@ export interface TaksoniPage {
 }
 
 // ── Lahettaja (Suppliers) ──────────────────────────────────────────────────────
+export interface LahettajaPage {
+  items: Lahettaja[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
 export interface Lahettaja {
   lahettajanro: number;
   lahettajatyyppi: string | null;
@@ -170,6 +178,45 @@ export interface Toimenpide {
 
 export interface ToimenpideCreate extends Omit<Toimenpide, "toimenpide_nro"> {
   toimenpide_nro?: number;
+}
+
+// ── AlkuperaaKoskevatTiedot (Origin data) ──────────────────────────────────────
+export interface AlkuperaaKoskevatTiedot {
+  alkupera_nro: number;
+  hankintaID: number;
+  alkuperatyyppi: string | null;
+  maa: string | null;
+  maan_ISOkoodi: string | null;
+  alue: string | null;
+  ala_alue: string | null;
+  kunta: string | null;
+  kyla: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  grid_27_E: string | null;
+  kasvupaikka: string | null;
+  korkeus: string | null;
+  keraaja: string | null;
+  kerayspvm: string | null;
+  keraysnumero: string | null;
+  muita_keraystietoja: string | null;
+  keraysretki: string | null;
+}
+
+export interface AlkuperaaKoskevatTiedotCreate extends Omit<AlkuperaaKoskevatTiedot, "alkupera_nro"> {
+  alkupera_nro?: number;
+}
+
+// ── PuutarhassaViljelynTarkoitus (Garden Cultivation Purpose) ──────────────────
+export interface PuutarhassaViljelynTarkoitus {
+  viljely_nro: number;
+  hankintaID: number;
+  puutarhassa_viljelyn_tarkoitus: string | null;
+  puutarhassa_viljelyn_tarkenne: string | null;
+}
+
+export interface PuutarhassaViljelynTarkoitusCreate extends Omit<PuutarhassaViljelynTarkoitus, "viljely_nro"> {
+  viljely_nro?: number;
 }
 
 // ── API Helpers ────────────────────────────────────────────────────────────────

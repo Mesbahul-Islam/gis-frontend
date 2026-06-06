@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Package, Loader2, Trash2, Pencil } from "lucide-react";
 import { getHankinta, deleteHankinta } from "@/lib/api/acquisitions";
+import { getTaksoni } from "@/lib/api/taxa";
+import { getLahettaja } from "@/lib/api/suppliers";
 import { isAuthenticated } from "@/lib/api/client";
-import type { Hankintatiedot } from "@/lib/types";
+import type { Hankintatiedot, Taksoni, Lahettaja } from "@/lib/types";
 import ErrorMessage from "@/components/ui/ErrorMessage";
 
 function Field({ label, value }: { label: string; value: string | number | null | undefined }) {
@@ -25,6 +27,8 @@ export default function AcquisitionDetailPage() {
   const id = Number(params.id);
 
   const [acquisition, setAcquisition] = useState<Hankintatiedot | null>(null);
+  const [taxon, setTaxon] = useState<Taksoni | null>(null);
+  const [supplier, setSupplier] = useState<Lahettaja | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -32,7 +36,15 @@ export default function AcquisitionDetailPage() {
   useEffect(() => {
     setAuthed(isAuthenticated());
     getHankinta(id)
-      .then(setAcquisition)
+      .then(async (acq) => {
+        setAcquisition(acq);
+        const [t, s] = await Promise.allSettled([
+          getTaksoni(acq.taksonin_nro),
+          getLahettaja(acq.lahettajanro),
+        ]);
+        if (t.status === "fulfilled") setTaxon(t.value);
+        if (s.status === "fulfilled") setSupplier(s.value);
+      })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Failed to load"))
       .finally(() => setLoading(false));
   }, [id]);
@@ -95,8 +107,8 @@ export default function AcquisitionDetailPage() {
             <div className="form-row form-row--textarea" style={{ padding: "0.5rem 0", borderBottom: "1px solid var(--border)" }}>
               <dt style={{ fontSize: "0.8125rem", color: "var(--muted)", fontWeight: 500 }}>Taxon</dt>
               <dd style={{ fontSize: "0.875rem", margin: 0 }}>
-                <Link href={`/taxa/${acquisition.taksonin_nro}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
-                  #{acquisition.taksonin_nro}
+                <Link href={`/taxa/${acquisition.taksonin_nro}`} style={{ color: "var(--accent)", textDecoration: "none", fontStyle: "italic" }}>
+                  {taxon?.tieteellinen_nimi ?? `#${acquisition.taksonin_nro}`}
                 </Link>
               </dd>
             </div>
@@ -104,7 +116,7 @@ export default function AcquisitionDetailPage() {
               <dt style={{ fontSize: "0.8125rem", color: "var(--muted)", fontWeight: 500 }}>Supplier</dt>
               <dd style={{ fontSize: "0.875rem", margin: 0 }}>
                 <Link href={`/suppliers/${acquisition.lahettajanro}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
-                  #{acquisition.lahettajanro}
+                  {supplier ? (supplier.lahettajan_nimi ?? supplier.hakunimi ?? `#${acquisition.lahettajanro}`) : `#${acquisition.lahettajanro}`}
                 </Link>
               </dd>
             </div>
@@ -113,11 +125,11 @@ export default function AcquisitionDetailPage() {
         </div>
 
         <div className="card">
-          <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Origin & Dates</h2>
+          <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Dates & Origin</h2>
           <dl style={{ margin: 0 }}>
             <Field label="Arrival date" value={acquisition.saapumispvm} />
-            <Field label="Year" value={acquisition.vuosi} />
-            <Field label="Added date" value={acquisition.lisaysPVM} />
+            <Field label="Year" value={acquisition.vuosiluku ?? acquisition.vuosi} />
+            <Field label="Last updated" value={acquisition.lisaysPVM} />
             <Field label="How received" value={acquisition.millaisena_saatu} />
             <Field label="Special collection" value={acquisition.erikoiskokoelma_oma_puutarha} />
             <Field label="Material value" value={acquisition.materiaalin_arvo} />
@@ -130,7 +142,7 @@ export default function AcquisitionDetailPage() {
           <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Notes & History</h2>
           <dl style={{ margin: 0 }}>
             <Field label="Additional info" value={acquisition.lisatiedot} />
-            <Field label="Plant remarks" value={acquisition.kasvin_huomautuksia} />
+            <Field label="Remarks" value={acquisition.kasvin_huomautuksia} />
             <Field label="Acquisition history" value={acquisition.hankintahistoria} />
             <Field label="Addition history" value={acquisition.lisayshistoria} />
           </dl>

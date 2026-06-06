@@ -2,18 +2,23 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { Loader2, Package, Plus } from "lucide-react";
-import { getHankintatiedotPage } from "@/lib/api/acquisitions";
+import { Loader2, Package, Plus, ArrowUpDown } from "lucide-react";
+import { getHankintaCountForTaksoni } from "@/lib/api/acquisitions";
+import { getTaksonit } from "@/lib/api/taxa";
 import { isAuthenticated } from "@/lib/api/client";
-import type { HankintatiedotPage } from "@/lib/types";
+import type { Taksoni, TaksoniPage } from "@/lib/types";
 import Pagination from "@/components/ui/Pagination";
 import SearchBar from "@/components/ui/SearchBar";
 import ErrorMessage from "@/components/ui/ErrorMessage";
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
+type SortOrder = "default" | "acquisitions-desc" | "acquisitions-asc";
 
 export default function AcquisitionsPage() {
-  const [data, setData] = useState<HankintatiedotPage | null>(null);
+  const [taxonData, setTaxonData] = useState<TaksoniPage | null>(null);
+  const [acqCounts, setAcqCounts] = useState<Record<number, number>>({});
+  const [sortOrder, setSortOrder] = useState<SortOrder>("default");
+  
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -34,34 +39,48 @@ export default function AcquisitionsPage() {
     setLoading(true);
     setError("");
     try {
-      const result = await getHankintatiedotPage(page, PAGE_SIZE);
-      setData(result);
+      // 1. Fetch current page of Taxa based on search parameters
+      const taxaResult = await getTaksonit(page, PAGE_SIZE, debouncedSearch || undefined);
+      setTaxonData(taxaResult);
+
+      // 2. Fetch counts for the current page of taxa
+      const counts: Record<number, number> = {};
+      if (taxaResult.items.length > 0) {
+        await Promise.all(
+          taxaResult.items.map(async (t) => {
+            counts[t.taksonin_nro] = await getHankintaCountForTaksoni(t.taksonin_nro);
+          })
+        );
+      }
+      setAcqCounts(counts);
+
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load acquisitions");
+      setError(err instanceof Error ? err.message : "Failed to load aggregated data");
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, debouncedSearch]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const filtered = data
-    ? debouncedSearch
-      ? data.items.filter((a) => {
-          const q = debouncedSearch.toLowerCase();
-          return (
-            (a.hankintanimi ?? "").toLowerCase().includes(q) ||
-            (a.hankintanumero ?? "").toLowerCase().includes(q) ||
-            String(a.hankintaID).includes(q) ||
-            String(a.taksonin_nro).includes(q)
-          );
-        })
-      : data.items
-    : [];
+  const pages = taxonData?.pages ?? 1;
+  const items = taxonData?.items ?? [];
 
-  const pages = data?.pages ?? 1;
+  // Sort the current page items locally based on selection
+  const sortedItems = [...items].sort((a, b) => {
+    const countA = acqCounts[a.taksonin_nro] || 0;
+    const countB = acqCounts[b.taksonin_nro] || 0;
+
+    if (sortOrder === "acquisitions-desc") {
+      return countB - countA;
+    }
+    if (sortOrder === "acquisitions-asc") {
+      return countA - countB;
+    }
+    return 0; // default order returned from the backend API
+  });
 
   return (
     <div>
@@ -69,15 +88,31 @@ export default function AcquisitionsPage() {
         <div className="page-header__title">
           <Package size={22} color="var(--accent)" />
           <div>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>Acquisitions</h1>
-            {data && (
+            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>Acquisitions by Taxonomy</h1>
+            {taxonData && (
               <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.125rem 0 0" }}>
-                {filtered.length} records on page {page}
+                Showing {items.length} taxonomies on page {page} ({taxonData.total} total records)
               </p>
             )}
           </div>
         </div>
         <div className="page-header__actions">
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <label htmlFor="sort-select" style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--muted)" }}>
+              Sort page by:
+            </label>
+            <select
+              id="sort-select"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+              style={{ width: "auto", minWidth: "180px" }}
+            >
+              <option value="default">Default (Taxon ID)</option>
+              <option value="acquisitions-desc">Most Acquisitions First</option>
+              <option value="acquisitions-asc">Least Acquisitions First</option>
+            </select>
+          </div>
+
           {authed && (
             <Link href="/acquisitions/new" className="btn-primary">
               <Plus size={15} /> New Acquisition
@@ -85,7 +120,7 @@ export default function AcquisitionsPage() {
           )}
         </div>
         <div className="page-header__search">
-          <SearchBar value={search} onChange={setSearch} placeholder="Search acquisitions…" />
+          <SearchBar value={search} onChange={setSearch} placeholder="Search by scientific name, genus, or species…" />
         </div>
       </div>
 
@@ -96,57 +131,72 @@ export default function AcquisitionsPage() {
           <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
             <Loader2 size={16} className="animate-spin" /> Loading…
           </div>
-        ) : filtered.length === 0 ? (
+        ) : sortedItems.length === 0 ? (
           <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", fontSize: "0.875rem" }}>
-            No results found
+            No taxonomies found matching your criteria
           </div>
         ) : (
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>Acquisition №</th>
-                  <th>Name</th>
-                  <th>Taxon №</th>
-                  <th>Supplier №</th>
-                  <th>Arrival date</th>
-                  <th>Year</th>
-                  <th>Family</th>
+                  <th style={{ width: "80px" }}>Taxon №</th>
+                  <th>Scientific Name</th>
+                  <th>Genus (Suku)</th>
+                  <th>Species (Laji)</th>
+                  <th style={{ width: "180px", textAlign: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem" }}>
+                      Acquisitions Count
+                      <ArrowUpDown size={12} style={{ color: "var(--muted)" }} />
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((a) => (
-                  <tr key={a.hankintaID}>
-                    <td>
-                      <Link
-                        href={`/acquisitions/${a.hankintaID}`}
-                        style={{ color: "var(--accent)", textDecoration: "none" }}
-                      >
-                        {a.hankintanumero ?? `#${a.hankintaID}`}
-                      </Link>
-                    </td>
-                    <td>{a.hankintanimi ?? a.hankintanumero ?? "—"}</td>
-                    <td>
-                      <Link href={`/taxa/${a.taksonin_nro}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
-                        {a.taksonin_nro}
-                      </Link>
-                    </td>
-                    <td>
-                      <Link href={`/suppliers/${a.lahettajanro}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
-                        {a.lahettajanro}
-                      </Link>
-                    </td>
-                    <td style={{ color: "var(--muted)" }}>{a.saapumispvm ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{a.vuosi ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{a.heimo ?? "—"}</td>
-                  </tr>
-                ))}
+                {sortedItems.map((t: Taksoni) => {
+                  const count = acqCounts[t.taksonin_nro] || 0;
+                  return (
+                    <tr key={t.taksonin_nro}>
+                      <td style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
+                        {t.taksonin_nro}
+                      </td>
+                      <td>
+                        <Link
+                          href={`/taxa/${t.taksonin_nro}`}
+                          style={{ color: "var(--accent)", textDecoration: "none", fontStyle: "italic", fontWeight: 500 }}
+                        >
+                          {t.tieteellinen_nimi}
+                        </Link>
+                      </td>
+                      <td style={{ color: "var(--muted)" }}>{t.suku ?? "—"}</td>
+                      <td style={{ color: "var(--muted)" }}>{t.laji ?? "—"}</td>
+                      <td style={{ textAlign: "center" }}>
+                        {count > 0 ? (
+                          <span 
+                            style={{ 
+                              background: "var(--background)", 
+                              color: "var(--foreground)", 
+                              padding: "0.25rem 0.625rem", 
+                              fontSize: "0.8125rem", 
+                              fontWeight: 600,
+                              border: "1px solid var(--border)"
+                            }}
+                          >
+                            {count}
+                          </span>
+                        ) : (
+                          <span style={{ color: "var(--muted)", fontSize: "0.8125rem" }}>0</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
 
-        {data && (
+        {taxonData && (
           <div style={{ padding: "0 0.75rem" }}>
             <Pagination page={page} pages={pages} onPageChange={setPage} />
           </div>
