@@ -28,7 +28,7 @@ export default function EditAcquisitionPage() {
 
   async function handleSubmit(data: HankintatiedotCreate) {
     await updateHankinta(acqId, data);
-    router.push(`/taxa/${taxonId}`);
+    router.push(`/acquisitions/${acqId}`);
   }
 
   if (loading) {

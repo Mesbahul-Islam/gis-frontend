@@ -136,6 +136,7 @@ export default function Sidebar() {
               { href: `/acquisitions/${acquisitionId}`, label: "Overview", exact: true },
               { href: `/acquisitions/${acquisitionId}/alkuperatiedot`, label: "Origin Data", exact: false },
               { href: `/acquisitions/${acquisitionId}/cultivation-purpose`, label: "Cultivation Purpose", exact: false },
+              { href: `/acquisitions/${acquisitionId}/department`, label: "Department", exact: false },
             ].map(({ href, label, exact }) => {
               const subActive = exact ? pathname === href : pathname.startsWith(href);
               return (

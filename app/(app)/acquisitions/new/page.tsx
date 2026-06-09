@@ -11,8 +11,8 @@ export default function NewAcquisitionPage() {
   const router = useRouter();
 
   async function handleSubmit(data: HankintatiedotCreate) {
-    await createHankinta(data);
-    router.push("/acquisitions");
+    const created = await createHankinta(data);
+    router.push(`/acquisitions/${created.hankintaID}`);
   }
 
   return (

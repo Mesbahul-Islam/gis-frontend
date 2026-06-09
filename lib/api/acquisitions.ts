@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { Hankintatiedot, HankintatiedotCreate, HankintatiedotPage, AlkuperaaKoskevatTiedot, AlkuperaaKoskevatTiedotCreate, PuutarhassaViljelynTarkoitus, PuutarhassaViljelynTarkoitusCreate } from "../types";
+import type { Hankintatiedot, HankintatiedotCreate, HankintatiedotPage, AlkuperaaKoskevatTiedot, AlkuperaaKoskevatTiedotCreate, PuutarhassaViljelynTarkoitus, PuutarhassaViljelynTarkoitusCreate, Osastopaikka, OsastopaikkaCreate, ListaOsasto } from "../types";
 
 export async function getHankintatiedotPage(page = 1, pageSize = 25): Promise<HankintatiedotPage> {
   const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
@@ -68,7 +68,33 @@ export async function updateCultivationPurpose(viljelyNro: number, data: Puutarh
 }
 
 export async function deleteCultivationPurpose(viljelyNro: number): Promise<void> {
-  return apiFetch<void>(`/puutarhassa_viljelyn_tarkoitus/${viljelyNro}`, { method: "DELETE", auth: true });
+  return apiFetch(`/puutarhassa_viljelyn_tarkoitus/${viljelyNro}`, { method: "DELETE", auth: true });
+}
+
+// ── Osastopaikka (Department / Section location) ──────────────────
+
+export async function getOsastopaikatByHankintaID(hankintaID: number): Promise<Osastopaikka[]> {
+  const data = await apiFetch<{ items: Osastopaikka[]; total: number }>(
+    `/osastopaikka/?hankintaID=${hankintaID}&page_size=100`
+  );
+  return data.items;
+}
+
+export async function createOsastopaikka(data: OsastopaikkaCreate): Promise<Osastopaikka> {
+  return apiFetch<Osastopaikka>("/osastopaikka/", { method: "POST", body: data, auth: true });
+}
+
+export async function updateOsastopaikka(osastonNro: number, data: OsastopaikkaCreate): Promise<Osastopaikka> {
+  return apiFetch<Osastopaikka>(`/osastopaikka/${osastonNro}`, { method: "PUT", body: data, auth: true });
+}
+
+export async function deleteOsastopaikka(osastonNro: number): Promise<void> {
+  return apiFetch(`/osastopaikka/${osastonNro}`, { method: "DELETE", auth: true });
+}
+
+export async function getListaOsasto(): Promise<ListaOsasto[]> {
+  const data = await apiFetch<{ items: ListaOsasto[]; total: number }>("/lista_osasto/?page_size=500");
+  return data.items;
 }
 
 export async function getListaViljelynTarkoitus(): Promise<{ ID: number; NIMI: string | null }[]> {

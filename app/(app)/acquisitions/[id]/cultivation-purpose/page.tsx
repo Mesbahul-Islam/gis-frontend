@@ -299,23 +299,20 @@ export default function CultivationPurposePage() {
                     <td style={{ color: "var(--muted)" }}>{rec.puutarhassa_viljelyn_tarkenne ?? "—"}</td>
                     {authed && (
                       <td>
-                        <div style={{ display: "flex", gap: "0.25rem", justifyContent: "flex-end" }}>
+                        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
                           <button
-                            className="btn-icon"
-                            title="Edit"
+                            className="btn-secondary btn-sm"
                             onClick={() => openEdit(rec)}
                             disabled={busy}
                           >
-                            <Pencil size={14} />
+                            <Pencil size={14} /> Edit
                           </button>
                           <button
-                            className="btn-icon"
-                            title="Delete"
+                            className="btn-destructive btn-sm"
                             onClick={() => handleDelete(rec)}
                             disabled={busy}
-                            style={{ color: "var(--destructive)" }}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} /> Delete
                           </button>
                         </div>
                       </td>

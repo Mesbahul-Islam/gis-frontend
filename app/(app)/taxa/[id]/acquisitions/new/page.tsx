@@ -13,8 +13,8 @@ export default function NewAcquisitionPage() {
   const taxonId = Number(params.id);
 
   async function handleSubmit(data: HankintatiedotCreate) {
-    await createHankinta({ ...data, taksonin_nro: taxonId });
-    router.push(`/taxa/${taxonId}`);
+    const created = await createHankinta({ ...data, taksonin_nro: taxonId });
+    router.push(`/acquisitions/${created.hankintaID}`);
   }
 
   return (

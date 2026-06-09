@@ -129,17 +129,15 @@ export default function SuppliersPage() {
                     <td style={{ color: "var(--muted)" }}>{s.kontaktihenkilo ?? "—"}</td>
                     <td>
                       {authed && (
-                        <div style={{ display: "flex", gap: "0.25rem" }}>
-                          <Link href={`/suppliers/${s.lahettajanro}/edit`} className="btn-icon" title="Edit">
-                            <Pencil size={14} />
+                        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
+                          <Link href={`/suppliers/${s.lahettajanro}/edit`} className="btn-secondary btn-sm">
+                            <Pencil size={14} /> Edit
                           </Link>
                           <button
-                            className="btn-icon"
-                            title="Delete"
+                            className="btn-destructive btn-sm"
                             onClick={() => handleDelete(s.lahettajanro, s.lahettajan_nimi ?? `#${s.lahettajanro}`)}
-                            style={{ color: "var(--destructive)" }}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} /> Delete
                           </button>
                         </div>
                       )}

@@ -219,6 +219,26 @@ export interface PuutarhassaViljelynTarkoitusCreate extends Omit<PuutarhassaVilj
   viljely_nro?: number;
 }
 
+// ── Osastopaikka (Department / Section location) ──────────────────
+export interface Osastopaikka {
+  osaston_numero: number;
+  hankintaID: number;
+  osaston_koodi: string | null;
+  osaston_nimi: string | null;
+  kasvin_status: string | null;
+  kasvin_huomautuksia: string | null;
+}
+
+export interface OsastopaikkaCreate extends Omit<Osastopaikka, "osaston_numero"> {
+  osaston_numero?: number;
+}
+
+export interface ListaOsasto {
+  ID: number;
+  NIMI: string | null;
+  KOODI: string | null;
+}
+
 // ── API Helpers ────────────────────────────────────────────────────────────────
 export interface PaginatedResponse<T> {
   items: T[];

@@ -105,6 +105,12 @@ select:focus {
   background-color: #b91c1c;
 }
 
+.btn-sm {
+  padding: 0.25rem 0.5rem !important;
+  font-size: 0.75rem !important;
+  white-space: nowrap;
+}
+
 .btn-icon {
   background: none;
   border: none;

@@ -172,17 +172,15 @@ export default function TaxonDetailPage() {
                     <td style={{ color: "var(--muted)" }}>{a.vuosiluku ?? a.vuosi ?? "—"}</td>
                     <td>
                       {authed && (
-                        <div style={{ display: "flex", gap: "0.25rem" }}>
-                          <Link href={`/taxa/${id}/acquisitions/${a.hankintaID}/edit`} className="btn-icon" title="Edit">
-                            <Pencil size={14} />
+                        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
+                          <Link href={`/taxa/${id}/acquisitions/${a.hankintaID}/edit`} className="btn-secondary btn-sm">
+                            <Pencil size={14} /> Edit
                           </Link>
                           <button
-                            className="btn-icon"
-                            title="Delete"
+                            className="btn-destructive btn-sm"
                             onClick={() => handleDeleteAcquisition(a.hankintaID)}
-                            style={{ color: "var(--destructive)" }}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={14} /> Delete
                           </button>
                         </div>
                       )}

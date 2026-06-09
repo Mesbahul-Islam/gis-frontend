@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Loader2, Package, Plus, ArrowUpDown } from "lucide-react";
-import { getHankintaCountForTaksoni } from "@/lib/api/acquisitions";
+import { getHankintaCountForTaksoni, getHankintatiedotPage } from "@/lib/api/acquisitions";
 import { getTaksonit } from "@/lib/api/taxa";
 import { isAuthenticated } from "@/lib/api/client";
 import type { Taksoni, TaksoniPage } from "@/lib/types";
@@ -13,6 +13,12 @@ import ErrorMessage from "@/components/ui/ErrorMessage";
 
 const PAGE_SIZE = 25;
 type SortOrder = "default" | "acquisitions-desc" | "acquisitions-asc";
+
+let sessionDataCache: {
+  search: string;
+  taxa: Taksoni[];
+  counts: Record<number, number>;
+} | null = null;
 
 export default function AcquisitionsPage() {
   const [taxonData, setTaxonData] = useState<TaksoniPage | null>(null);
@@ -26,6 +32,8 @@ export default function AcquisitionsPage() {
   const [error, setError] = useState("");
   const [authed, setAuthed] = useState(false);
 
+
+
   useEffect(() => {
     setAuthed(isAuthenticated());
     const t = setTimeout(() => {
@@ -35,31 +43,87 @@ export default function AcquisitionsPage() {
     return () => clearTimeout(t);
   }, [search]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [sortOrder]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      // 1. Fetch current page of Taxa based on search parameters
-      const taxaResult = await getTaksonit(page, PAGE_SIZE, debouncedSearch || undefined);
-      setTaxonData(taxaResult);
+      if (sortOrder === "default") {
+        // 1. Fetch current page of Taxa based on search parameters
+        const taxaResult = await getTaksonit(page, PAGE_SIZE, debouncedSearch || undefined);
+        setTaxonData(taxaResult);
 
-      // 2. Fetch counts for the current page of taxa
-      const counts: Record<number, number> = {};
-      if (taxaResult.items.length > 0) {
-        await Promise.all(
-          taxaResult.items.map(async (t) => {
-            counts[t.taksonin_nro] = await getHankintaCountForTaksoni(t.taksonin_nro);
-          })
-        );
+        // 2. Fetch counts for the current page of taxa
+        const counts: Record<number, number> = {};
+        if (taxaResult.items.length > 0) {
+          await Promise.all(
+            taxaResult.items.map(async (t) => {
+              counts[t.taksonin_nro] = await getHankintaCountForTaksoni(t.taksonin_nro);
+            })
+          );
+        }
+        setAcqCounts(counts);
+      } else {
+        let taxa: Taksoni[];
+        let counts: Record<number, number>;
+
+        if (
+          sessionDataCache &&
+          sessionDataCache.search === debouncedSearch
+        ) {
+          taxa = sessionDataCache.taxa;
+          counts = sessionDataCache.counts;
+        } else {
+          const [taxaResult, allAcqResult] = await Promise.all([
+            getTaksonit(1, 100000, debouncedSearch || undefined),
+            getHankintatiedotPage(1, 100000)
+          ]);
+
+          counts = {};
+          allAcqResult.items.forEach(a => {
+            if (a.taksonin_nro) {
+               counts[a.taksonin_nro] = (counts[a.taksonin_nro] || 0) + 1;
+            }
+          });
+          taxa = taxaResult.items;
+
+          sessionDataCache = {
+            search: debouncedSearch,
+            taxa,
+            counts
+          };
+        }
+
+        setAcqCounts(counts);
+
+        const sorted = [...taxa].sort((a, b) => {
+          const countA = counts[a.taksonin_nro] || 0;
+          const countB = counts[b.taksonin_nro] || 0;
+          if (sortOrder === "acquisitions-desc") return countB - countA;
+          if (sortOrder === "acquisitions-asc") return countA - countB;
+          return 0;
+        });
+
+        const startIndex = (page - 1) * PAGE_SIZE;
+        const pageItems = sorted.slice(startIndex, startIndex + PAGE_SIZE);
+
+        setTaxonData({
+          items: pageItems,
+          total: taxa.length,
+          page: page,
+          page_size: PAGE_SIZE,
+          pages: Math.ceil(taxa.length / PAGE_SIZE)
+        });
       }
-      setAcqCounts(counts);
-
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load aggregated data");
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, sortOrder]);
 
   useEffect(() => {
     load();
@@ -68,19 +132,7 @@ export default function AcquisitionsPage() {
   const pages = taxonData?.pages ?? 1;
   const items = taxonData?.items ?? [];
 
-  // Sort the current page items locally based on selection
-  const sortedItems = [...items].sort((a, b) => {
-    const countA = acqCounts[a.taksonin_nro] || 0;
-    const countB = acqCounts[b.taksonin_nro] || 0;
-
-    if (sortOrder === "acquisitions-desc") {
-      return countB - countA;
-    }
-    if (sortOrder === "acquisitions-asc") {
-      return countA - countB;
-    }
-    return 0; // default order returned from the backend API
-  });
+  const sortedItems = items;
 
   return (
     <div>
