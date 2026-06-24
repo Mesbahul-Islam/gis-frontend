@@ -5,8 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Leaf, Loader2 } from "lucide-react";
 import { login } from "@/lib/api/client";
 import ErrorMessage from "@/components/ui/ErrorMessage";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 function LoginForm() {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? "/home";
@@ -40,7 +42,7 @@ function LoginForm() {
             htmlFor="username"
             style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.25rem" }}
           >
-            Username
+            Käyttäjätunnus
           </label>
           <input
             id="username"
@@ -57,7 +59,7 @@ function LoginForm() {
             htmlFor="password"
             style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.25rem" }}
           >
-            Password
+            Salasana
           </label>
           <input
             id="password"
@@ -76,10 +78,10 @@ function LoginForm() {
         >
           {loading ? (
             <>
-              <Loader2 size={15} className="animate-spin" /> Signing in…
+              <Loader2 size={15} className="animate-spin" /> {t("common.generating")}
             </>
           ) : (
-            "Sign in"
+            t("sidebar.login")
           )}
         </button>
       </form>
@@ -88,6 +90,7 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
+  const { t } = useLanguage();
   return (
     <div
       style={{
@@ -111,7 +114,7 @@ export default function LoginPage() {
           <Leaf size={32} color="var(--accent)" style={{ margin: "0 auto 0.5rem" }} />
           <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>GIS</h1>
           <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.25rem 0 0" }}>
-            Garden Information System
+            {t("home.overview")}
           </p>
         </div>
         <Suspense fallback={null}>

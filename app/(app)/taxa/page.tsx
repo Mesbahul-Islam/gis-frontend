@@ -9,8 +9,10 @@ import type { Taksoni, TaksoniPage } from "@/lib/types";
 import Pagination from "@/components/ui/Pagination";
 import SearchBar from "@/components/ui/SearchBar";
 import ErrorMessage from "@/components/ui/ErrorMessage";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function TaxaPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState<TaksoniPage | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -24,11 +26,11 @@ export default function TaxaPage() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const time = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1);
     }, 400);
-    return () => clearTimeout(t);
+    return () => clearTimeout(time);
   }, [search]);
 
   const load = useCallback(async () => {
@@ -38,11 +40,11 @@ export default function TaxaPage() {
       const result = await getTaksonit(page, 25, debouncedSearch || undefined);
       setData(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load taxa");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, t]);
 
   useEffect(() => {
     load();
@@ -59,88 +61,96 @@ export default function TaxaPage() {
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div className="page-header__title">
-          <Leaf size={22} color="var(--accent)" />
-          <div>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>Taxa</h1>
-            {data && (
-              <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.125rem 0 0" }}>
-                {data.total.toLocaleString()} records
-              </p>
-            )}
+    <div >
+      <div className="page-header mb-12">
+        <div className="">
+          <div className="flex gap-2">
+            <h1 className="text-2xl md:text-3xl font-bold">{t("sidebar.taxa")}</h1>
+            <Leaf size={22} color="var(--accent)" />
           </div>
+          {data && (
+            <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.125rem 0 0" }}>
+              {data.total.toLocaleString()} {t("data.records")}
+            </p>
+          )}
         </div>
         <div className="page-header__actions">
           {authed && (
             <Link href="/taxa/new" className="btn-primary">
-              <Plus size={15} /> New Taxon
+              <Plus size={15} /> {t("data.newTaxon")}
             </Link>
           )}
         </div>
-        <div className="page-header__search">
-          <SearchBar value={search} onChange={setSearch} placeholder="Search taxa…" />
-        </div>
+
+      </div>
+
+
+      <div className=" mb-4  justify-end flex">
+        <SearchBar value={search} onChange={setSearch} placeholder={t("data.searchTaxa")} />
       </div>
 
       {error && <ErrorMessage message={error} />}
 
       {/* Table */}
-      <div className="card" style={{ padding: 0 }}>
+
+      <div className="" style={{ padding: 0 }}>
         {loading ? (
           <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
-            <Loader2 size={16} className="animate-spin" /> Loading…
+            <Loader2 size={16} className="animate-spin" /> {t("data.loading")}
           </div>
         ) : data?.items.length === 0 ? (
           <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", fontSize: "0.875rem" }}>
-            No results found
+            {t("data.noResults")}
           </div>
         ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: "60px" }}>ID</th>
-                  <th>Scientific Name</th>
-                  <th>Genus</th>
-                  <th>Species</th>
-                  <th style={{ width: "80px" }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.items.map((t: Taksoni) => (
-                  <tr key={t.taksonin_nro}>
-                    <td style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{t.taksonin_nro}</td>
-                    <td>
-                      <Link
-                        href={`/taxa/${t.taksonin_nro}`}
-                        style={{ color: "var(--accent)", textDecoration: "none", fontStyle: "italic" }}
-                      >
-                        {t.tieteellinen_nimi}
-                      </Link>
-                    </td>
-                    <td style={{ color: "var(--muted)" }}>{t.suku ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{t.laji ?? "—"}</td>
-                    <td>
-                      {authed && (
-                        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
-                          <Link href={`/taxa/${t.taksonin_nro}/edit`} className="btn-secondary btn-sm">
-                            <Pencil size={14} /> Edit
-                          </Link>
-                          <button
-                            className="btn-destructive btn-sm"
-                            onClick={() => handleDelete(t.taksonin_nro, t.tieteellinen_nimi)}
-                          >
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </div>
-                      )}
-                    </td>
+          <div style={{ borderRadius: "0.75rem", overflow: "hidden", border: "1px solid var(--border)" }}>
+            <div className="table-scroll overflow-x-auto">
+              <table className="table w-full" style={{ borderCollapse: "separate", borderSpacing: 0 }}>
+                <thead>
+                  <tr>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.id")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.scientificName")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.author")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.genus")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.species")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data?.items.map((tItem: Taksoni) => (
+                    <tr key={tItem.taksonin_nro}>
+                      <td style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{tItem.taksonin_nro}</td>
+                      <td>
+                        <Link
+                          href={`/taxa/${tItem.taksonin_nro}`}
+                          style={{ color: "var(--accent)", textDecoration: "none", fontStyle: "italic" }}
+                        >
+                          {tItem.tieteellinen_nimi}
+                        </Link>
+                      </td>
+                      <td style={{ color: "var(--muted)" }}>{tItem.lajin_auktori ?? "—"}</td>
+                      <td style={{ color: "var(--muted)" }}>{tItem.suku ?? "—"}</td>
+                      <td style={{ color: "var(--muted)" }}>{tItem.laji ?? "—"}</td>
+                      <td>
+                        {authed && (
+                          <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
+                            <Link href={`/taxa/${tItem.taksonin_nro}/edit`} className=" btn-sm">
+                              <Pencil size={14} />
+                            </Link>
+                            <button
+                              className=" btn-sm"
+                              onClick={() => handleDelete(tItem.taksonin_nro, tItem.tieteellinen_nimi)}
+                            >
+                              <Trash2 size={14} className="text-red-600" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 

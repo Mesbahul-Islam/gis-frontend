@@ -1,25 +1,43 @@
 @import "tailwindcss";
 
 :root {
+
   --background: #f4f4f5;
   --foreground: #09090b;
   --surface: #ffffff;
   --border: #e4e4e7;
   --muted: #71717a;
-  --accent: #16a34a;
+  --accent: #003614f5;
+
   --accent-hover: #15803d;
   --destructive: #dc2626;
 }
 
 * {
-  border-radius: 0 !important;
   box-sizing: border-box;
+}
+
+*:not(.page-wrapper) {
+  border-radius: 0;
+}
+
+.page-wrapper {
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .page-wrapper {
+    border-radius: 0;
+    padding: 1rem;
+    padding-top: 1rem;
+  }
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-poppins), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   margin: 0;
 }
 
@@ -53,7 +71,7 @@ select:focus {
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -81,8 +99,8 @@ select:focus {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  text-decoration: none;
 }
+
 
 .btn-secondary:hover {
   background-color: var(--background);
@@ -91,10 +109,10 @@ select:focus {
 .btn-destructive {
   background-color: var(--destructive);
   color: white;
-  padding: 0.375rem 0.625rem;
+  padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -129,6 +147,7 @@ select:focus {
   background-color: var(--surface);
   border: 1px solid var(--border);
   padding: 1.5rem;
+  border-radius: 1rem;
 }
 
 .app-shell {
@@ -149,7 +168,7 @@ select:focus {
   align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  margin-bottom: 3rem;
 }
 
 .page-header__title {
@@ -223,13 +242,24 @@ select:focus {
 
 @media (max-width: 768px) {
   .app-main {
+    padding: 0;
+  }
+
+  .page-wrapper {
+    border-radius: 0;
     padding: 1rem;
-    padding-top: 4rem;
+    padding-top: 3.5rem; /* Make room for the mobile hamburger menu */
+  }
+
+  /* Override any inline grid templates for mobile */
+  [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
   }
 
   .page-header {
     flex-direction: column;
     align-items: stretch;
+    margin-bottom: 1.5rem;
   }
 
   .page-header__actions {
@@ -261,27 +291,28 @@ select:focus {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+
 }
 
 th {
   text-align: left;
   padding: 0.625rem 0.75rem;
-  background-color: var(--background);
+  background-color: var(--accent);
+  color: white;
   border-bottom: 1px solid var(--border);
   font-weight: 600;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--muted);
 }
 
 td {
-  padding: 0.625rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 
-tr:hover td {
-  background-color: #fafafa;
+tr:hover {
+  transition: all 0.3s ease;
 }

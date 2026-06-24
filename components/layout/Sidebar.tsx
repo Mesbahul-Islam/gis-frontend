@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import {
   Leaf,
   LayoutDashboard,
@@ -14,28 +14,32 @@ import {
   ChevronRight,
   Menu,
   X,
+  Shield,
+  FileText,
+  User,
 } from "lucide-react";
-import { isAuthenticated, logout } from "@/lib/api/client";
-
-const publicNavItems = [
-  { href: "/home", label: "Home", icon: LayoutDashboard },
-  { href: "/taxa", label: "Taxa", icon: Leaf },
-  { href: "/suppliers", label: "Suppliers", icon: Truck },
-];
-
-const authedNavItems = [
-  { href: "/acquisitions", label: "Acquisitions", icon: Package },
-];
+import { isAuthenticated, logout, getCurrentUser } from "@/lib/api/client";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function Sidebar() {
+  const { t, language, setLanguage } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authed, setAuthed] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    setAuthed(isAuthenticated());
+    const isAuth = isAuthenticated();
+    setAuthed(isAuth);
+    if (isAuth) {
+      getCurrentUser().then(user => {
+        setIsAdmin(user?.role_name === "admin");
+      });
+    } else {
+      setIsAdmin(false);
+    }
   }, [pathname]);
 
   function handleLogout() {
@@ -43,9 +47,28 @@ export default function Sidebar() {
     router.push("/login");
   }
 
+  const publicNavItems = [
+    { href: "/home", label: t("sidebar.dashboard"), icon: LayoutDashboard },
+    { href: "/taxa", label: t("sidebar.taxa"), icon: Leaf },
+    { href: "/suppliers", label: t("sidebar.suppliers"), icon: Truck },
+  ];
+
+  const authedNavItems = [
+    { href: "/acquisitions", label: t("sidebar.acquisitions"), icon: Package },
+    { href: "/osastolla", label: t("sidebar.placements"), icon: Leaf },
+    { href: "/reports", label: t("sidebar.reports"), icon: FileText },
+  ];
+
+  const currentAuthedNavItems = [...authedNavItems];
+  if (isAdmin) {
+    currentAuthedNavItems.push({ href: "/admin", label: t("sidebar.admin"), icon: Shield });
+  }
+
   const sidebarWidth = collapsed ? "60px" : "240px";
   const acquisitionMatch = pathname.match(/^\/acquisitions\/(\d+)/);
   const acquisitionId = acquisitionMatch ? acquisitionMatch[1] : null;
+  const taxonMatch = pathname.match(/^\/taxa\/(\d+)/);
+  const taxonId = taxonMatch ? taxonMatch[1] : null;
 
   const content = (
     <div
@@ -54,13 +77,13 @@ export default function Sidebar() {
         height: "100vh",
         position: "sticky",
         top: 0,
-        background: "var(--surface)",
-        borderRight: "1px solid var(--border)",
         display: "flex",
         flexDirection: "column",
         transition: "width 0.2s ease",
-        overflow: "hidden",
+        overflow: "auto",
+        overflowX: "hidden",
         flexShrink: 0,
+        background: "var(--accent)",
       }}
     >
       {/* Logo */}
@@ -71,20 +94,21 @@ export default function Sidebar() {
           gap: "0.5rem",
           padding: collapsed ? "1rem 0" : "1rem 1rem",
           justifyContent: collapsed ? "center" : "space-between",
-          borderBottom: "1px solid var(--border)",
         }}
       >
         {!collapsed && (
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Leaf size={20} color="var(--accent)" />
-            <span style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--accent)" }}>GIS</span>
+            <div>
+              <Leaf size={20} color="white" />
+            </div>
+            <span style={{ fontWeight: 700, fontSize: "1.1rem", color: "white" }}>GIS</span>
           </div>
         )}
-        {collapsed && <Leaf size={20} color="var(--accent)" />}
+        {collapsed && <Leaf size={20} color="white" />}
         <button
           className="btn-icon"
           onClick={() => setCollapsed((c) => !c)}
-          style={{ display: collapsed ? "none" : "flex" }}
+          style={{ display: collapsed ? "none" : "flex", color: "rgba(255,255,255,0.7)" }}
         >
           <ChevronLeft size={16} />
         </button>
@@ -94,7 +118,7 @@ export default function Sidebar() {
         <button
           className="btn-icon"
           onClick={() => setCollapsed(false)}
-          style={{ margin: "0.5rem auto", display: "flex" }}
+          style={{ margin: "0.5rem auto", display: "flex", color: "rgba(255,255,255,0.7)" }}
         >
           <ChevronRight size={16} />
         </button>
@@ -102,91 +126,186 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav style={{ flex: 1, padding: "0.5rem 0" }}>
-        {[...publicNavItems, ...(authed ? authedNavItems : [])].map(({ href, label, icon: Icon }) => {
+        {[...publicNavItems, ...(authed ? currentAuthedNavItems : [])].map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           return (
+            <Fragment key={href}>
+              <Link
+                href={href}
+                onClick={() => setMobileOpen(false)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.625rem",
+                  padding: collapsed ? "0.625rem" : "0.625rem 1rem",
+                  justifyContent: collapsed ? "center" : "flex-start",
+                  background: active ? "var(--surface)" : "transparent",
+                  color: active ? "var(--accent)" : "white",
+                  textDecoration: "none",
+                  fontSize: "0.875rem",
+                  fontWeight: active ? 600 : 400,
+                  transition: "background 0.15s",
+                }}
+                className=" !rounded-r-4xl"
+              >
+                <Icon size={18} />
+                {!collapsed && <span>{label}</span>}
+              </Link>
+
+              {/* Taxon sub-navigation */}
+              {href === "/taxa" && !collapsed && taxonId && !acquisitionId && (
+                <div style={{ borderLeft: "2px solid rgba(255,255,255,0.25)", marginLeft: "1.5rem" }}>
+                  {[
+                    { href: `/taxa/${taxonId}`, label: t('taxa.tabs.overview'), exact: true },
+                    { href: `/taxa/${taxonId}/properties`, label: t('taxa.tabs.properties'), exact: false },
+                    { href: `/taxa/${taxonId}/cultivation`, label: t('taxa.tabs.cultivationData'), exact: false },
+                    { href: `/taxa/${taxonId}/global-distribution`, label: t('taxa.tabs.globalDistribution'), exact: false },
+                    { href: `/taxa/${taxonId}/finland-distribution`, label: t('taxa.tabs.finlandDistribution'), exact: false },
+                    { href: `/taxa/${taxonId}/original-habitat`, label: t('taxa.tabs.originalHabitat'), exact: false },
+                    { href: `/taxa/${taxonId}/finnish-habitat`, label: t('taxa.tabs.finnishHabitat'), exact: false },
+                    { href: `/taxa/${taxonId}/planned-habitat`, label: t('taxa.tabs.plannedHabitat'), exact: false },
+                    { href: `/taxa/${taxonId}/environmental-indicator`, label: t('taxa.tabs.environmentalIndicator'), exact: false },
+                    { href: `/taxa/${taxonId}/agreements`, label: t('taxa.tabs.agreements'), exact: false },
+                    { href: `/taxa/${taxonId}/synonyms`, label: t('taxa.tabs.synonyms'), exact: false },
+                    { href: `/taxa/${taxonId}/other-names`, label: t('taxa.tabs.otherNames'), exact: false },
+                    { href: `/taxa/${taxonId}/protections`, label: t('taxa.tabs.protections'), exact: false },
+                    { href: `/taxa/${taxonId}/plant-uses`, label: t('taxa.tabs.plantUses'), exact: false },
+                    { href: `/taxa/${taxonId}/samples`, label: t('taxa.tabs.samples'), exact: false },
+                  ].map((sub) => {
+                    const subActive = sub.exact ? pathname === sub.href : pathname.startsWith(sub.href);
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setMobileOpen(false)}
+                        style={{
+                          display: "block",
+                          padding: "0.4rem 0.75rem",
+                          color: subActive ? "white" : "rgba(255,255,255,0.6)",
+                          textDecoration: "none",
+                          fontSize: "0.8125rem",
+                          fontWeight: subActive ? 600 : 400,
+                          borderLeft: subActive ? "2px solid white" : "2px solid transparent",
+                          marginLeft: "-2px",
+                        }}
+                      >
+                        {sub.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Acquisition sub-navigation */}
+              {href === "/acquisitions" && !collapsed && acquisitionId && authed && (
+                <div style={{ borderLeft: "2px solid rgba(255,255,255,0.25)", marginLeft: "1.5rem" }}>
+                  {[
+                    { href: `/acquisitions/${acquisitionId}`, label: t('acquisitions.tabs.overview'), exact: true },
+                    { href: `/acquisitions/${acquisitionId}/alkuperatiedot`, label: t('acquisitions.tabs.originData'), exact: false },
+                    { href: `/acquisitions/${acquisitionId}/cultivation-purpose`, label: t('acquisitions.tabs.cultivationPurpose'), exact: false },
+                    { href: `/acquisitions/${acquisitionId}/department`, label: t('acquisitions.tabs.department'), exact: false },
+                    { href: `/acquisitions/${acquisitionId}/seed-situation`, label: t('acquisitions.tabs.seedSituation'), exact: false },
+                    { href: `/acquisitions/${acquisitionId}/actions`, label: t('acquisitions.tabs.actionLog'), exact: false },
+                    { href: `/acquisitions/${acquisitionId}/identifications`, label: t('acquisitions.tabs.identificationLog'), exact: false },
+                    { href: `/acquisitions/${acquisitionId}/samples`, label: t('acquisitions.tabs.sampleInformation'), exact: false },
+                  ].map((sub) => {
+                    const subActive = sub.exact ? pathname === sub.href : pathname.startsWith(sub.href);
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setMobileOpen(false)}
+                        style={{
+                          display: "block",
+                          padding: "0.4rem 0.75rem",
+                          color: subActive ? "white" : "rgba(255,255,255,0.6)",
+                          textDecoration: "none",
+                          fontSize: "0.8125rem",
+                          fontWeight: subActive ? 600 : 400,
+                          borderLeft: subActive ? "2px solid white" : "2px solid transparent",
+                          marginLeft: "-2px",
+                        }}
+                      >
+                        {sub.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </Fragment>
+          );
+        })}
+      </nav>
+
+      {/* Language Switcher */}
+      <div style={{
+        padding: collapsed ? "0.5rem 0" : "0.5rem 1rem",
+        display: "flex",
+        justifyContent: collapsed ? "center" : "flex-start",
+        borderTop: "1px solid rgba(255,255,255,0.1)",
+      }}>
+        <button
+          onClick={() => setLanguage(language === "en" ? "fi" : "en")}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            background: "transparent",
+            color: "rgba(255,255,255,0.8)",
+            border: "none",
+            cursor: "pointer",
+            fontSize: "0.875rem",
+            fontWeight: 500,
+          }}
+        >
+          {language === "en" ? "🇬🇧 EN" : "🇫🇮 FI"}
+        </button>
+      </div>
+
+      {/* Auth button */}
+      <div style={{
+        padding: collapsed ? "1rem 0" : "0.5rem",
+      }} className="cursor-pointer">
+        {authed ? (
+          <>
             <Link
-              key={href}
-              href={href}
-              onClick={() => setMobileOpen(false)}
+              href="/profile"
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: "0.625rem",
                 padding: collapsed ? "0.625rem" : "0.625rem 1rem",
                 justifyContent: collapsed ? "center" : "flex-start",
-                background: active ? "var(--accent)" : "transparent",
-                color: active ? "white" : "var(--foreground)",
+                color: "var(--surface)",
                 textDecoration: "none",
                 fontSize: "0.875rem",
-                fontWeight: active ? 600 : 400,
-                transition: "background 0.15s",
+                fontWeight: 400,
+                marginBottom: "0.5rem",
               }}
+              className="cursor-pointer w-full "
             >
-              <Icon size={18} />
-              {!collapsed && <span>{label}</span>}
+              <User size={18} />
+              {!collapsed && <span>{t("sidebar.profile")}</span>}
             </Link>
-          );
-        })}
-
-        {/* Acquisition sub-navigation */}
-        {!collapsed && acquisitionId && authed && (
-          <div style={{ borderLeft: "2px solid var(--border)", marginLeft: "1.5rem" }}>
-            {[
-              { href: `/acquisitions/${acquisitionId}`, label: "Overview", exact: true },
-              { href: `/acquisitions/${acquisitionId}/alkuperatiedot`, label: "Origin Data", exact: false },
-              { href: `/acquisitions/${acquisitionId}/cultivation-purpose`, label: "Cultivation Purpose", exact: false },
-              { href: `/acquisitions/${acquisitionId}/department`, label: "Department", exact: false },
-            ].map(({ href, label, exact }) => {
-              const subActive = exact ? pathname === href : pathname.startsWith(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setMobileOpen(false)}
-                  style={{
-                    display: "block",
-                    padding: "0.4rem 0.75rem",
-                    color: subActive ? "var(--accent)" : "var(--muted)",
-                    textDecoration: "none",
-                    fontSize: "0.8125rem",
-                    fontWeight: subActive ? 600 : 400,
-                    borderLeft: subActive ? "2px solid var(--accent)" : "2px solid transparent",
-                    marginLeft: "-2px",
-                  }}
-                >
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </nav>
-
-      {/* Auth button */}
-      <div style={{ padding: collapsed ? "1rem 0" : "1rem", borderTop: "1px solid var(--border)" }}>
-        {authed ? (
-          <button
-            onClick={handleLogout}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              justifyContent: collapsed ? "center" : "flex-start",
-              background: "none",
-              border: "1px solid var(--destructive)",
-              borderRadius: "4px",
-              cursor: "pointer",
-              color: "var(--destructive)",
-              fontSize: "0.875rem",
-              fontWeight: 500,
-              width: "100%",
-              padding: collapsed ? "0.375rem" : "0.375rem 0.625rem",
-            }}
-          >
-            <LogOut size={16} />
-            {!collapsed && <span>Logout</span>}
-          </button>
+            <button
+              onClick={handleLogout}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.625rem",
+                padding: collapsed ? "0.625rem" : "0.625rem 1rem",
+                justifyContent: collapsed ? "center" : "flex-start",
+                color: "var(--surface)",
+                textDecoration: "none",
+                fontSize: "0.875rem",
+                fontWeight: 400,
+              }}
+              className="cursor-pointer w-full "
+            >
+              <LogOut size={18} />
+              {!collapsed && <span>{t("sidebar.logout")}</span>}
+            </button>
+          </>
         ) : (
           <Link
             href="/login"
@@ -195,18 +314,17 @@ export default function Sidebar() {
               alignItems: "center",
               gap: "0.5rem",
               justifyContent: collapsed ? "center" : "flex-start",
-              color: "var(--muted)",
-              textDecoration: "none",
+              color: "var(--surface)", textDecoration: "none",
               fontSize: "0.875rem",
               padding: "0.375rem",
             }}
           >
             <LogIn size={16} />
-            {!collapsed && <span>Login</span>}
+            {!collapsed && <span>{t("sidebar.login")}</span>}
           </Link>
         )}
       </div>
-    </div>
+    </div >
   );
 
   return (
@@ -227,7 +345,7 @@ export default function Sidebar() {
           left: "1rem",
           zIndex: 50,
           background: "var(--surface)",
-          border: "1px solid var(--border)",
+          // border: "1px solid var(--border)",
           padding: "0.375rem",
         }}
       >

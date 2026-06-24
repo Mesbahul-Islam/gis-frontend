@@ -1,13 +1,15 @@
 "use client";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, Trash2, ArrowLeft, Package } from "lucide-react";
 import { getHankinta, getAlkuperaByHankintaID, createAlkupera, updateAlkupera, getListaAlkuperatyyppi } from "@/lib/api/acquisitions";
 import { getTaksoni } from "@/lib/api/taxa";
 import type { AlkuperaaKoskevatTiedot, AlkuperaaKoskevatTiedotCreate } from "@/lib/types";
 import ErrorMessage from "@/components/ui/ErrorMessage";
+import AcquisitionNav from "@/components/ui/AcquisitionNav";
 
 const EMPTY_FORM: Omit<AlkuperaaKoskevatTiedotCreate, "hankintaID" | "alkupera_nro"> = {
   alkuperatyyppi: null,
@@ -30,6 +32,7 @@ const EMPTY_FORM: Omit<AlkuperaaKoskevatTiedotCreate, "hankintaID" | "alkupera_n
 };
 
 export default function AlkuperatiedotPage() {
+  const { t } = useLanguage();
   const params = useParams();
   const id = Number(params.id);
 
@@ -68,7 +71,7 @@ export default function AlkuperatiedotPage() {
         setForm(fields);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load");
+      setError(err instanceof Error ? err.message : t('common.failedToLoad'));
     } finally {
       setLoading(false);
     }
@@ -92,24 +95,24 @@ export default function AlkuperatiedotPage() {
       } as AlkuperaaKoskevatTiedotCreate;
       if (existing) {
         await updateAlkupera(existing.alkupera_nro, payload);
-        setResult("Updated successfully");
+        setResult(t('common.updatedSuccessfully'));
       } else {
         const created = await createAlkupera(payload);
         setExisting(created);
-        setResult("Created successfully");
+        setResult(t('common.createdSuccessfully'));
       }
     } catch (err: unknown) {
-      setResult(err instanceof Error ? err.message : "Save failed");
+      setResult(err instanceof Error ? err.message : t('common.saveFailed'));
     } finally {
       setSaving(false);
     }
   }
 
-  const textInput = (label: string, key: string) => (
+  const textInput = (label: string, key: string, type = "text") => (
     <div style={{ marginBottom: "0.5rem" }}>
       <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>{label}</label>
       <input
-        type="text"
+        type={type}
         value={(form[key] as string) ?? ""}
         onChange={(e) => set(key, e.target.value)}
         style={{ width: "100%", boxSizing: "border-box" }}
@@ -132,21 +135,38 @@ export default function AlkuperatiedotPage() {
   if (loading) {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "2rem", color: "var(--muted)" }}>
-        <Loader2 size={16} className="animate-spin" /> Loading…
-      </div>
+        <Loader2 size={16} className="animate-spin" />{t('common.loading')}</div>
     );
   }
 
   if (error) return <ErrorMessage message={error} />;
 
   return (
-    <div>
-      <div className="page-header">
-        <div className="page-header__title">
-          <h1 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>Origin Data</h1>
+    <div >
+      <div className="flex items-center justify-between mb-12">
+        <div className="flex gap-2 items-start">
+          <Link href={`/acquisitions/${id}`} className="btn-icon">
+            <ArrowLeft size={18} />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2 ">
+
+              <Package size={22} color="var(--accent)" />
+              <h1 className="text-2xl font-semibold">
+                {t('acquisitions.acquisitionNumberHeading', { id })}
+              </h1>
+            </div>
+            <h2 className="text-sm mb-4">{taxonName}</h2>
+          </div>
+
+
+
         </div>
       </div>
-       {result && (
+      <AcquisitionNav acquisitionId={id} />
+
+      <h2 className="text-xl font-semibold mb-4">{t('acquisitions.originData')}</h2>
+      {result && (
         <div
           style={{
             display: "flex",
@@ -173,11 +193,11 @@ export default function AlkuperatiedotPage() {
         {/* Read-only acquisition fields */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "1rem" }}>
           <div>
-            <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>Taxon</label>
+            <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>{t('acquisitions.taxon')}</label>
             <input type="text" value={taxonName} disabled style={{ width: "100%", boxSizing: "border-box", opacity: 0.7 }} />
           </div>
           <div>
-            <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>Acquisition number</label>
+            <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>{t('acquisitions.acquisitionNumber')}</label>
             <input type="text" value={acquisitionNumber} disabled style={{ width: "100%", boxSizing: "border-box", opacity: 0.7 }} />
           </div>
         </div>
@@ -187,7 +207,7 @@ export default function AlkuperatiedotPage() {
           {/* Left column */}
           <div>
             <div style={{ marginBottom: "0.5rem" }}>
-              <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>Origin type</label>
+              <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem" }}>{t('acquisitions.originType')}</label>
               <select
                 value={(form.alkuperatyyppi as string) ?? ""}
                 onChange={(e) => set("alkuperatyyppi", e.target.value)}
@@ -199,35 +219,35 @@ export default function AlkuperatiedotPage() {
                 ))}
               </select>
             </div>
-            {textInput("Country ISO code", "maan_ISOkoodi")}
-            {textInput("Country", "maa")}
-            {textInput("Region", "alue")}
-            {textInput("Sub-region", "ala_alue")}
-            {textInput("Municipality", "kunta")}
-            {textInput("Village", "kyla")}
-            {textareaInput("Growing site", "kasvupaikka", 3)}
-            {textInput("Altitude", "korkeus")}
+            {textInput(t('acquisitions.countryIso'), "maan_ISOkoodi")}
+            {textInput(t('acquisitions.country'), "maa")}
+            {textInput(t('acquisitions.region'), "alue")}
+            {textInput(t('acquisitions.subRegion'), "ala_alue")}
+            {textInput(t('acquisitions.municipality'), "kunta")}
+            {textInput(t('acquisitions.village'), "kyla")}
+            {textareaInput(t('acquisitions.growingSite'), "kasvupaikka", 3)}
+            {textInput(t('acquisitions.altitude'), "korkeus")}
           </div>
 
           {/* Right column */}
           <div>
-            {textInput("Grid 27 E", "grid_27_E")}
-            {textInput("Latitude", "latitude")}
-            {textInput("Longitude", "longitude")}
-            {textInput("Collector", "keraaja")}
-            {textInput("Collection date", "kerayspvm")}
-            {textInput("Collection number", "keraysnumero")}
-            {textInput("Collection trip", "keraysretki")}
-            {textareaInput("Other collection info", "muita_keraystietoja", 6)}
+            {textInput(t('acquisitions.grid27e'), "grid_27_E")}
+            {textInput(t('acquisitions.latitude'), "latitude")}
+            {textInput(t('acquisitions.longitude'), "longitude")}
+            {textInput(t('acquisitions.collector'), "keraaja")}
+            {textInput(t('acquisitions.collectionDate'), "kerayspvm", "date")}
+            {textInput(t('acquisitions.collectionNumber'), "keraysnumero")}
+            {textInput(t('acquisitions.collectionTrip'), "keraysretki")}
+            {textareaInput(t('acquisitions.otherCollectionInfo'), "muita_keraystietoja", 6)}
           </div>
         </div>
 
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem", flexWrap: "wrap" }}>
           <button type="submit" className="btn-primary" disabled={saving}>
-            {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : (existing ? "Update" : "Create")}
+            {saving ? <><Loader2 size={14} className="animate-spin" />{t('common.saving')}</> : (existing ? t('common.update') : t('common.create'))}
           </button>
-          <Link href={`/acquisitions/${id}`} className="btn-secondary">Back</Link>
+          <Link href={`/acquisitions/${id}`} className="btn-secondary">{t('common.back')}</Link>
         </div>
       </form>
     </div>

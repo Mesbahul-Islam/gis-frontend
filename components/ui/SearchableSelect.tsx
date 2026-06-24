@@ -109,7 +109,8 @@ export default function SearchableSelect({
           onChange={(e) => handleSearchChange(e.target.value)}
           onFocus={handleFocus}
           placeholder={externalLoading ? "Loading…" : placeholder}
-          disabled={disabled || externalLoading}
+          disabled={(disabled || externalLoading) ? true : undefined}
+          suppressHydrationWarning={true}
           style={{ width: "100%", paddingRight: value != null ? "2rem" : undefined }}
         />
         {value != null && !disabled && (

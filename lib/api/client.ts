@@ -32,6 +32,30 @@ export function isAuthenticated(): boolean {
   return !!getToken();
 }
 
+export function getUsername(): string | null {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCurrentUser(): Promise<{ username: string, role_name: string } | null> {
+  if (!isAuthenticated()) return null;
+  try {
+    return await apiFetch<{ username: string, role_name: string }>("/auth/users/me", { auth: true });
+  } catch {
+    return null;
+  }
+}
+
+export async function updateCurrentUser(data: { username?: string, password?: string }): Promise<{ username: string, role_name: string }> {
+  return await apiFetch<{ username: string, role_name: string }>("/auth/users/me", { method: "PUT", body: data, auth: true });
+}
+
 export function logout(): void {
   if (typeof window !== "undefined") {
     localStorage.removeItem("garden_token");
@@ -72,6 +96,11 @@ export async function apiFetch<T>(path: string, options: FetchOptions = {}): Pro
   });
 
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined") {
+      logout();
+      window.location.href = "/login";
+    }
+
     let detail = `HTTP ${res.status}`;
     try {
       const err = await res.json();

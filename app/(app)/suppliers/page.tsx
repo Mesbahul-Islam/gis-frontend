@@ -9,10 +9,12 @@ import type { Lahettaja } from "@/lib/types";
 import SearchBar from "@/components/ui/SearchBar";
 import Pagination from "@/components/ui/Pagination";
 import ErrorMessage from "@/components/ui/ErrorMessage";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const PAGE_SIZE = 25;
 
 export default function SuppliersPage() {
+  const { t } = useLanguage();
   const [items, setItems] = useState<Lahettaja[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
@@ -28,11 +30,11 @@ export default function SuppliersPage() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const time = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1);
     }, 400);
-    return () => clearTimeout(t);
+    return () => clearTimeout(time);
   }, [search]);
 
   const load = useCallback(async () => {
@@ -44,11 +46,11 @@ export default function SuppliersPage() {
       setTotal(data.total);
       setPages(data.pages);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load suppliers");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, t]);
 
   useEffect(() => {
     load();
@@ -65,87 +67,91 @@ export default function SuppliersPage() {
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div className="page-header__title">
-          <Truck size={22} color="var(--accent)" />
-          <div>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>Suppliers</h1>
-            <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.125rem 0 0" }}>
-              {total} records
-            </p>
+    <div >
+
+      <div className="page-header mb-12">
+        <div className="">
+          <div className="flex gap-2">
+            <h1 className="text-2xl md:text-3xl font-bold">{t("sidebar.suppliers")}</h1>
+            <Truck size={22} color="var(--accent)" />
           </div>
+          <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.125rem 0 0" }}>
+            {total} {t("data.records")}
+          </p>
         </div>
         <div className="page-header__actions">
           {authed && (
             <Link href="/suppliers/new" className="btn-primary">
-              <Plus size={15} /> New Supplier
+              <Plus size={15} /> {t("data.newSupplier")}
             </Link>
           )}
         </div>
-        <div className="page-header__search">
-          <SearchBar value={search} onChange={setSearch} placeholder="Search suppliers…" />
-        </div>
+
+      </div>
+      <div className="page-header__search mb-4">
+        <SearchBar value={search} onChange={setSearch} placeholder={t("data.searchSuppliers")} />
       </div>
 
       {error && <ErrorMessage message={error} />}
 
-      <div className="card" style={{ padding: 0 }}>
+      <div className="" style={{ padding: 0 }}>
         {loading ? (
           <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
-            <Loader2 size={16} className="animate-spin" /> Loading…
+            <Loader2 size={16} className="animate-spin" /> {t("data.loading")}
           </div>
         ) : items.length === 0 ? (
           <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", fontSize: "0.875rem" }}>
-            No results found
+            {t("data.noResults")}
           </div>
         ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: "60px" }}>ID</th>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Country</th>
-                  <th>Contact</th>
-                  <th style={{ width: "80px" }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((s) => (
-                  <tr key={s.lahettajanro}>
-                    <td style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>{s.lahettajanro}</td>
-                    <td>
-                      <Link
-                        href={`/suppliers/${s.lahettajanro}`}
-                        style={{ color: "var(--accent)", textDecoration: "none" }}
-                      >
-                        {s.lahettajan_nimi ?? s.hakunimi ?? `#${s.lahettajanro}`}
-                      </Link>
-                    </td>
-                    <td style={{ color: "var(--muted)" }}>{s.lahettajatyyppi ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{s.maa ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{s.kontaktihenkilo ?? "—"}</td>
-                    <td>
-                      {authed && (
-                        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
-                          <Link href={`/suppliers/${s.lahettajanro}/edit`} className="btn-secondary btn-sm">
-                            <Pencil size={14} /> Edit
-                          </Link>
-                          <button
-                            className="btn-destructive btn-sm"
-                            onClick={() => handleDelete(s.lahettajanro, s.lahettajan_nimi ?? `#${s.lahettajanro}`)}
-                          >
-                            <Trash2 size={14} /> Delete
-                          </button>
-                        </div>
-                      )}
-                    </td>
+          <div style={{ borderRadius: "0.75rem", overflow: "hidden", border: "1px solid var(--border)" }}>
+            <div className="table-scroll overflow-x-auto">
+              <table style={{ borderCollapse: "separate", borderSpacing: 0 }}>
+                <thead>
+                  <tr>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none", }}>{t("data.id")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.name")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.type")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.country")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.contact")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none", }}></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((s) => (
+                    <tr key={s.lahettajanro}>
+                      <td style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>{s.lahettajanro}</td>
+                      <td>
+                        <Link
+                          href={`/suppliers/${s.lahettajanro}`}
+                          style={{ color: "var(--accent)", textDecoration: "none" }}
+                        >
+                          {s.lahettajan_nimi ?? s.hakunimi ?? `#${s.lahettajanro}`}
+                        </Link>
+                      </td>
+                      <td style={{ color: "var(--muted)" }}>{s.lahettajatyyppi ?? "—"}</td>
+                      <td style={{ color: "var(--muted)" }}>{s.maa ?? "—"}</td>
+                      <td style={{ color: "var(--muted)" }}>{s.kontaktihenkilo ?? "—"}</td>
+                      <td>
+                        {authed && (
+                          <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
+                            <Link href={`/suppliers/${s.lahettajanro}/edit`} className=" btn-sm">
+                              <Pencil size={14} />
+                            </Link>
+                            <button
+                              className=" btn-sm"
+                              onClick={() => handleDelete(s.lahettajanro, s.lahettajan_nimi ?? `#${s.lahettajanro}`)}
+                            >
+                              <Trash2 size={14} className="text-red-600" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
         <div style={{ padding: "0 0.75rem" }}>

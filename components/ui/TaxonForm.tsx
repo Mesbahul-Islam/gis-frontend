@@ -8,6 +8,8 @@ import SearchableSelect, { type SelectOption } from "./SearchableSelect";
 import ErrorMessage from "./ErrorMessage";
 import { apiFetch } from "@/lib/api/client";
 
+import { useLanguage } from "@/contexts/LanguageContext";
+
 interface Props {
   initial?: Partial<Taksoni>;
   onSubmit: (data: TaksoniCreate) => Promise<void>;
@@ -15,7 +17,8 @@ interface Props {
   submitLabel?: string;
 }
 
-export default function TaxonForm({ initial, onSubmit, cancelHref, submitLabel = "Save" }: Props) {
+export default function TaxonForm({ initial, onSubmit, cancelHref, submitLabel }: Props) {
+  const { t } = useLanguage();
   const isEdit = !!initial?.taksonin_nro;
 
   const [heimoOptions, setHeimoOptions] = useState<SelectOption[]>([]);
@@ -99,7 +102,7 @@ export default function TaxonForm({ initial, onSubmit, cancelHref, submitLabel =
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.tieteellinen_nimi.trim()) {
-      setError("Scientific name is required");
+      setError(t("common.error"));
       return;
     }
     setError("");
@@ -143,13 +146,13 @@ export default function TaxonForm({ initial, onSubmit, cancelHref, submitLabel =
       };
       await onSubmit(payload);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : t("common.saveFailed"));
     } finally {
       setLoading(false);
     }
   }
 
-  const row = (label: string, key: keyof typeof form, required = false, type: "text" | "number" = "text") => (
+  const row = (label: string, key: keyof typeof form, required = false, type: "text" | "number" | "date" = "text") => (
     <div className="form-row">
       <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>
         {label}{required && <span style={{ color: "var(--destructive)" }}> *</span>}
@@ -167,86 +170,80 @@ export default function TaxonForm({ initial, onSubmit, cancelHref, submitLabel =
     <form onSubmit={handleSubmit}>
       {error && <ErrorMessage message={error} />}
 
-      {/* Core identity */}
       <div className="card" style={{ marginBottom: "1rem", marginTop: error ? "1rem" : 0 }}>
-        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Taxon identity</h2>
-        {row("Scientific name", "tieteellinen_nimi", true)}
+        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>{t("taxa.identity")}</h2>
+        {row(t("taxa.scientificName"), "tieteellinen_nimi", true)}
         {isEdit && (
           <div className="form-row">
-            <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>Taxon number</label>
+            <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>{t("taxa.taxonNumber")}</label>
             <input type="number" value={initial?.taksonin_nro ?? ""} disabled style={{ opacity: 0.6 }} />
           </div>
         )}
-        {row("Genus", "suku")}
-        {row("Genus author", "suvun_auktori")}
-        {row("Genus reference", "viitenro", false, "number")}
+        {row(t("taxa.genus"), "suku")}
+        {row(t("taxa.genusAuthor"), "suvun_auktori")}
+        {row(t("taxa.referenceDist", "Reference"), "viitenro", false, "number")}
       </div>
 
-      {/* Species */}
       <div className="card" style={{ marginBottom: "1rem" }}>
-        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Species</h2>
-        {row("Species", "laji")}
-        {row("Species author", "lajin_auktori")}
-        {row("Species reference", "lajin_viite")}
-        {row("Species reference 2", "lajin_viite2")}
+        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>{t("taxa.species")}</h2>
+        {row(t("taxa.species"), "laji")}
+        {row(t("taxa.speciesAuthor"), "lajin_auktori")}
+        {row(t("taxa.speciesReference"), "lajin_viite")}
+        {row(t("taxa.speciesReference2"), "lajin_viite2")}
       </div>
 
-      {/* Subtaxa */}
       <div className="card" style={{ marginBottom: "1rem" }}>
-        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Subtaxa</h2>
-        {row("Subtaxon 1", "alataso_1")}
-        {row("Subtaxon 1 author", "alatason_1_auktori")}
-        {row("Subtaxon 1 reference", "alatason_1_viite", false, "number")}
-        {row("Subtaxon 2", "alataso_2")}
-        {row("Subtaxon 2 author", "alatason_2_auktori")}
-        {row("Subtaxon 2 reference", "alatason_2_viite", false, "number")}
-        {row("Subtaxon 3", "alataso_3")}
-        {row("Subtaxon 3 author", "alatason_3_auktori")}
-        {row("Subtaxon 3 reference", "alatason_3_viite", false, "number")}
-        {row("Subtaxon 4", "alataso_4")}
-        {row("Subtaxon 4 author", "alatason_4_auktori")}
+        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>{t("taxa.subtaxa")}</h2>
+        {row(t("taxa.subLevel1"), "alataso_1")}
+        {row(t("taxa.subLevel1Author"), "alatason_1_auktori")}
+        {row(t("taxa.subLevel1Reference"), "alatason_1_viite", false, "number")}
+        {row(t("taxa.subLevel2"), "alataso_2")}
+        {row(t("taxa.subLevel2Author"), "alatason_2_auktori")}
+        {row(t("taxa.subLevel2Reference"), "alatason_2_viite", false, "number")}
+        {row(t("taxa.subLevel3"), "alataso_3")}
+        {row(t("taxa.subLevel3Author"), "alatason_3_auktori")}
+        {row(t("taxa.subLevel3Reference"), "alatason_3_viite", false, "number")}
+        {row(t("taxa.subLevel4"), "alataso_4")}
+        {row(t("taxa.subLevel4Author"), "alatason_4_auktori")}
       </div>
 
-      {/* Hybridization */}
       <div className="card" style={{ marginBottom: "1rem" }}>
-        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Hybridization</h2>
-        {row("Hybridization", "risteymatiedot")}
-        {row("Hybridization author", "risteymatietojen_auktori")}
-        {row("Hybridization reference", "risteymaviite")}
+        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>{t("taxa.hybridInformation")}</h2>
+        {row(t("taxa.hybridInformation"), "risteymatiedot")}
+        {row(t("taxa.hybridInformationAuthor"), "risteymatietojen_auktori")}
+        {row(t("taxa.hybridInformationReference"), "risteymaviite")}
       </div>
 
-      {/* Family */}
       <div className="card" style={{ marginBottom: "1rem" }}>
-        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>Family</h2>
+        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>{t("taxa.family", "Family")}</h2>
         <div className="form-row">
-          <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>Family (Heimo)</label>
+          <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>{t("taxa.family", "Family (Heimo)")}</label>
           <SearchableSelect
             value={form.jarjestysnumero}
             onChange={(v) => setForm((f) => ({ ...f, jarjestysnumero: v as number | null }))}
             options={heimoOptions}
-            placeholder="Search family name…"
+            placeholder={t("taxa.searchFamily", "Search family name…")}
             loading={lookupLoading}
           />
         </div>
       </div>
 
-      {/* References & Notes */}
       <div className="card" style={{ marginBottom: "1rem" }}>
-        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>References & Notes</h2>
+        <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem" }}>{t("taxa.referencesAndNotes", "References & Notes")}</h2>
         <div className="form-row">
-          <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>General reference</label>
+          <label style={{ fontSize: "0.875rem", fontWeight: 500 }}>{t("taxa.generalReference")}</label>
           <SearchableSelect
             value={form.yleis_viite}
             onChange={(v) => setForm((f) => ({ ...f, yleis_viite: v as string | null }))}
             options={viiteOptions}
-            placeholder="Search reference…"
+            placeholder={t("taxa.searchReference", "Search reference…")}
             loading={lookupLoading}
           />
         </div>
-        {row("Free general reference", "vap_yleis_viite")}
-        {row("Last updated", "viimeinen_paivityspvm")}
+        {row(t("taxa.freeReference", "Free Reference"), "vap_yleis_viite")}
+        {row(t("taxa.lastUpdated"), "viimeinen_paivityspvm", false, "date")}
         <div className="form-row form-row--textarea">
-          <label style={{ fontSize: "0.875rem", fontWeight: 500, paddingTop: "0.375rem" }}>Notes</label>
+          <label style={{ fontSize: "0.875rem", fontWeight: 500, paddingTop: "0.375rem" }}>{t("taxa.otherInformation")}</label>
           <textarea
             value={form.muita_tietoja}
             onChange={(e) => set("muita_tietoja", e.target.value)}
@@ -258,9 +255,9 @@ export default function TaxonForm({ initial, onSubmit, cancelHref, submitLabel =
 
       <div className="form-actions">
         <button type="submit" className="btn-primary" disabled={loading}>
-          {loading ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : submitLabel}
+          {loading ? <><Loader2 size={14} className="animate-spin" /> {t("common.saving")}</> : (submitLabel || t("common.save"))}
         </button>
-        <Link href={cancelHref} className="btn-secondary">Cancel</Link>
+        <Link href={cancelHref} className="btn-secondary">{t("common.cancel")}</Link>
       </div>
     </form>
   );

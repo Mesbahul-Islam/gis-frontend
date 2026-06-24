@@ -8,8 +8,10 @@ import { getTaksoni, updateTaksoni } from "@/lib/api/taxa";
 import type { Taksoni, TaksoniCreate } from "@/lib/types";
 import TaxonForm from "@/components/ui/TaxonForm";
 import ErrorMessage from "@/components/ui/ErrorMessage";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function EditTaxonPage() {
+  const { t } = useLanguage();
   const params = useParams();
   const router = useRouter();
   const id = Number(params.id);
@@ -21,7 +23,7 @@ export default function EditTaxonPage() {
   useEffect(() => {
     getTaksoni(id)
       .then(setTaxon)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Failed to load"))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t('taxa.deleteFailed')))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -33,26 +35,26 @@ export default function EditTaxonPage() {
   if (loading) {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "2rem", color: "var(--muted)" }}>
-        <Loader2 size={16} className="animate-spin" /> Loading…
+        <Loader2 size={16} className="animate-spin" /> {t('taxa.loadingPlain', 'Loading…')}
       </div>
     );
   }
 
   if (error) return <ErrorMessage message={error} />;
-  if (!taxon) return <ErrorMessage message="Taxon not found" />;
+  if (!taxon) return <ErrorMessage message={t('taxa.notFound')} />;
 
   return (
-    <div>
+    <div >
       <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.5rem" }}>
         <Link href={`/taxa/${id}`} className="btn-icon">
           <ArrowLeft size={18} />
         </Link>
         <Leaf size={22} color="var(--accent)" />
         <h1 style={{ fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>
-          Edit: <span style={{ fontStyle: "italic" }}>{taxon.tieteellinen_nimi}</span>
+          {t('taxa.editTaxon', 'Edit:')} <span style={{ fontStyle: "italic" }}>{taxon.tieteellinen_nimi}</span>
         </h1>
       </div>
-      <TaxonForm initial={taxon} onSubmit={handleSubmit} cancelHref={`/taxa/${id}`} submitLabel="Save Changes" />
+      <TaxonForm initial={taxon} onSubmit={handleSubmit} cancelHref={`/taxa/${id}`} submitLabel={t('taxa.saveChanges', 'Save Changes')} />
     </div>
   );
 }
