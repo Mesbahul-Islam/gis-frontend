@@ -87,6 +87,13 @@ export async function apiFetch<T>(path: string, options: FetchOptions = {}): Pro
     }
   }
 
+  if (typeof window !== "undefined") {
+    const lang = localStorage.getItem("app-lang");
+    if (lang) {
+      headers["Accept-Language"] = lang;
+    }
+  }
+
   const url = `${getBaseUrl()}${path}`;
 
   const res = await fetch(url, {

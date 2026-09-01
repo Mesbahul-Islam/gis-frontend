@@ -36,7 +36,7 @@ export function RecentChangesTable() {
             const timeB = b.updated_at ? new Date(b.updated_at).getTime() : (b.created_at ? new Date(b.created_at).getTime() : b.hankintaID);
             return timeB - timeA;
           })
-          .slice(0, 10);
+          .slice(0, 50);
         setAcquisitions(recentItems);
       } catch (e) {
         console.error(e);
@@ -59,7 +59,7 @@ export function RecentChangesTable() {
   return (
     <div className="card mt-6">
       <h2 className="text-xl font-bold mb-4">{t("home.recentAcquisitions")}</h2>
-      <div className="overflow-x-auto">
+      <div className="table-scroll">
         <table className="w-full text-sm text-left">
           <thead className="text-xs text-muted-foreground uppercase bg-gray-50 border-b">
             <tr>
@@ -79,7 +79,7 @@ export function RecentChangesTable() {
             ) : (
               acquisitions.map((acq) => (
                 <tr key={acq.hankintaID} className="border-b last:border-0 hover:bg-gray-50">
-                  <td className="px-4 py-3">{acq.hankintaID}</td>
+                  <td className="px-4 py-3">{acq.hankintanumero || "—"}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {(() => {
                       if (acq.updated_at || acq.created_at) {

@@ -86,6 +86,10 @@ export default function OsastollaPage() {
           >
             <option value="sijoituspaikan_nimi">A-Z ({t("data.location")})</option>
             <option value="-sijoituspaikan_nimi">Z-A ({t("data.location")})</option>
+            <option value="osaston_nimi">A-Z ({t("data.department")})</option>
+            <option value="-osaston_nimi">Z-A ({t("data.department")})</option>
+            <option value="tieteellinen_nimi">A-Z ({t("data.scientificName")})</option>
+            <option value="-tieteellinen_nimi">Z-A ({t("data.scientificName")})</option>
             <option value="hankintanumero">A-Z ({t("data.acquisitionNumbers")})</option>
             <option value="-hankintanumero">Z-A ({t("data.acquisitionNumbers")})</option>
           </select>
@@ -112,6 +116,7 @@ export default function OsastollaPage() {
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.location")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.department")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.scientificName")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.author")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.acquisitionNumbers")}</th>
                   </tr>
                 </thead>
@@ -133,8 +138,13 @@ export default function OsastollaPage() {
                             {item.tieteellinen_nimi || "—"}
                           </Link>
                         ) : (
-                          <span style={{ fontStyle: "italic", color: "var(--muted)" }}>{item.tieteellinen_nimi || "—"}</span>
+                          <span style={{ color: "var(--muted)", fontStyle: "italic" }}>
+                            {item.tieteellinen_nimi || "—"}
+                          </span>
                         )}
+                      </td>
+                      <td style={{ color: "var(--muted)" }}>
+                        {item.auktori || "—"}
                       </td>
                       <td style={{ color: "var(--muted)" }}>
                         {item.hankintanumero || "—"}

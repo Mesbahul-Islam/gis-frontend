@@ -1,4 +1,6 @@
 "use client";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
+
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,6 +11,7 @@ import TaxonForm from "@/components/ui/TaxonForm";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function NewTaxonPage() {
+  useAuthGuard();
   const router = useRouter();
   const { t } = useLanguage();
 

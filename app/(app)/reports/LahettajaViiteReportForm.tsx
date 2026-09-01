@@ -2,25 +2,38 @@
 
 import { useState } from "react";
 import { FileText, Download, Printer } from "lucide-react";
-import { generateLahettajaViiteReport } from "@/lib/api/reports";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { apiFetch } from "@/lib/api/client";
+import { SenderListItem, ReferenceListItem } from "@/lib/reports/types";
+import { formatSenderList, formatReferenceList } from "@/lib/reports/formatters";
 
 export default function LahettajaViiteReportForm() {
   const { t } = useLanguage();
   const [listType, setListType] = useState<"sender" | "reference">("sender");
-  const [extensiveData, setExtensiveData] = useState(false);
+  const [extensive, setExtensive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reportResult, setReportResult] = useState<string | null>(null);
+  const [reportData, setReportData] = useState<{items: SenderListItem[]} | {items: ReferenceListItem[]} | null>(null);
 
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const fetchReport = async () => {
     setLoading(true);
     setReportResult(null);
     try {
-      const response = await generateLahettajaViiteReport({ list_type: listType, extensiveData });
-      setReportResult(response.report);
-    } catch {
-      setReportResult(t("common.error"));
+      const params = new URLSearchParams();
+      params.append("list_type", listType);
+      if (extensive) params.append("extensiveData", "true");
+      
+      const data = await apiFetch<any>(`/raportit/lahettaja_viite?${params.toString()}`);
+      
+      if (listType === "sender") {
+        setReportResult(formatSenderList(data.items, extensive));
+      } else {
+        setReportResult(formatReferenceList(data.items, extensive));
+      }
+      setReportData(data);
+    } catch (error) {
+      console.error(error);
+      setReportResult(t("common.error") || "Error fetching report");
     } finally {
       setLoading(false);
     }
@@ -50,78 +63,102 @@ export default function LahettajaViiteReportForm() {
   };
 
   return (
-    <form onSubmit={handleGenerate} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--foreground)" }}>
-            {t("reports.fields.listType")}
-          </label>
-          <div className="flex flex-col gap-2">
-            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem", color: "var(--foreground)", cursor: "pointer" }}>
-              <input
-                type="radio"
-                name="listType"
-                value="sender"
-                checked={listType === "sender"}
-                onChange={() => setListType("sender")}
-                style={{ accentColor: "var(--accent)" }}
-              />
-              {t("reports.fields.senderList")}
-            </label>
-            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem", color: "var(--foreground)", cursor: "pointer" }}>
-              <input
-                type="radio"
-                name="listType"
-                value="reference"
-                checked={listType === "reference"}
-                onChange={() => setListType("reference")}
-                style={{ accentColor: "var(--accent)" }}
-              />
-              {t("reports.fields.referenceList")}
-            </label>
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto h-full">
+      {/* Top Section: Form Controls */}
+      <div className="card p-6">
+        <h2 className="text-xl font-bold mb-4">{t("reports.senderRefTitle")}</h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          {/* List Type Box */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-gray-700">{t("reports.fields.listType")}</h3>
+            <div className="flex flex-col gap-2">
+              <label className="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer w-fit">
+                <input
+                  type="radio"
+                  name="listType"
+                  checked={listType === "sender"}
+                  onChange={() => setListType("sender")}
+                  className="w-4 h-4 shrink-0 text-[var(--accent)] focus:ring-[var(--accent)]"
+                />
+                <span>{t("reports.fields.senderList")}</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer w-fit">
+                <input
+                  type="radio"
+                  name="listType"
+                  checked={listType === "reference"}
+                  onChange={() => setListType("reference")}
+                  className="w-4 h-4 shrink-0 text-[var(--accent)] focus:ring-[var(--accent)]"
+                />
+                <span>{t("reports.fields.referenceList")}</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Detail Level Box */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-gray-700">{t("reports.fields.options")}</h3>
+            <div className="flex flex-col gap-2">
+              <label className="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer w-fit">
+                <input
+                  type="radio"
+                  name="detailLevel"
+                  checked={!extensive}
+                  onChange={() => setExtensive(false)}
+                  className="w-4 h-4 shrink-0 text-[var(--accent)] focus:ring-[var(--accent)]"
+                />
+                <span>{listType === "sender" ? t("reports.fields.conciseSenderList") : t("reports.fields.conciseReferenceList")}</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm text-gray-800 cursor-pointer w-fit">
+                <input
+                  type="radio"
+                  name="detailLevel"
+                  checked={extensive}
+                  onChange={() => setExtensive(true)}
+                  className="w-4 h-4 shrink-0 text-[var(--accent)] focus:ring-[var(--accent)]"
+                />
+                <span>{listType === "sender" ? t("reports.fields.extensiveSenderList") : t("reports.fields.extensiveReferenceList")}</span>
+              </label>
+            </div>
           </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-2" style={{ color: "var(--foreground)" }}>
-            {t("reports.fields.options")}
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem", color: "var(--foreground)", cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={extensiveData}
-              onChange={(e) => setExtensiveData(e.target.checked)}
-              style={{ accentColor: "var(--accent)", width: "16px", height: "16px" }}
-            />
-            {t("reports.fields.includeExtensiveData")}
-          </label>
+
+        {/* Action Buttons Bar */}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={fetchReport}
+            disabled={loading}
+            className="btn-primary"
+          >
+            <FileText size={16} />
+            {t("reports.buttons.generateList")}
+          </button>
+
+          <button type="button" onClick={handlePrint} disabled={!reportResult} className="btn-secondary">
+            <Printer size={16} />
+            {t("common.print")}
+          </button>
+          
+          <button type="button" onClick={handleDownload} disabled={!reportResult} className="btn-secondary">
+            <Download size={16} />
+            {t("reports.buttons.saveReportToTextFile")}
+          </button>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border)" }}>
-        <button type="submit" disabled={loading} className="btn-primary" style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1.25rem", fontSize: "0.875rem", opacity: loading ? 0.6 : 1 }}>
-          <FileText size={16} />
-          {loading ? t("common.generating") : t("reports.buttons.generateList")}
-        </button>
-
-        {reportResult && (
-          <>
-            <button type="button" onClick={handleDownload} style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", fontSize: "0.875rem", border: "1px solid var(--border)", borderRadius: "0.375rem", backgroundColor: "var(--surface, #fff)", color: "var(--foreground)", cursor: "pointer" }}>
-              <Download size={16} />
-              {t("common.saveToFile")}
-            </button>
-            <button type="button" onClick={handlePrint} style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", fontSize: "0.875rem", border: "1px solid var(--border)", borderRadius: "0.375rem", backgroundColor: "var(--surface, #fff)", color: "var(--foreground)", cursor: "pointer" }}>
-              <Printer size={16} />
-              {t("common.print")}
-            </button>
-          </>
-        )}
-      </div>
-
-      {reportResult && (
-        <div style={{ marginTop: "1.5rem", padding: "1.5rem", backgroundColor: "var(--surface, #f9fafb)", border: "1px solid var(--border)", borderRadius: "0.5rem", fontFamily: "monospace", fontSize: "0.8125rem", whiteSpace: "pre-wrap", maxHeight: "500px", overflowY: "auto", lineHeight: 1.6 }}>
-          {reportResult}
+      {/* Bottom Section: Report Output */}
+      <div className="card p-0 flex flex-col min-h-[500px] overflow-hidden">
+        <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 text-sm font-semibold text-gray-700">
+          {t("reports.reportOutput")}
         </div>
-      )}
-    </form>
+        <div className="p-4 flex-1 overflow-auto bg-white">
+          <pre className="font-mono text-[13px] leading-snug whitespace-pre-wrap text-gray-900">
+            {reportResult || (loading ? t("common.generating") : "")}
+          </pre>
+        </div>
+      </div>
+    </div>
   );
 }

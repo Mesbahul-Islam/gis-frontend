@@ -165,7 +165,7 @@ export default function AutocompleteSearch({
         >
           {suggestions.map((suggestion, i) => (
             <div
-              key={suggestion + i}
+              key={i}
               onMouseDown={(e) => {
                 e.preventDefault();
                 handleSelect(suggestion);

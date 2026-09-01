@@ -2,16 +2,19 @@
 
 import { useState, useCallback } from "react";
 import { FileText, Download, Printer } from "lucide-react";
-import { generateLappuReport } from "@/lib/api/reports";
 import AutocompleteSearch from "@/components/ui/AutocompleteSearch";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getTaksonit } from "@/lib/api/taxa";
+import { apiFetch } from "@/lib/api/client";
+import { formatLappuReport } from "@/lib/reports/formatters";
 
 export default function LappuReportForm() {
   const { t } = useLanguage();
   const [taxon, setTaxon] = useState("");
+  const [showOldLabel, setShowOldLabel] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reportResult, setReportResult] = useState<string | null>(null);
+  const [reportData, setReportData] = useState<any>(null);
 
   const fetchTaxonSuggestions = useCallback(async (query: string) => {
     if (query.length < 2) return [];
@@ -20,14 +23,19 @@ export default function LappuReportForm() {
   }, []);
 
   const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (!taxon.trim()) return;
     setLoading(true);
     setReportResult(null);
     try {
-      const response = await generateLappuReport({ taxon });
-      setReportResult(response.report);
-    } catch {
-      setReportResult(t("common.error"));
+      const params = new URLSearchParams();
+      params.append("taxon", taxon);
+      const data = await apiFetch<any>(`/raportit/lappu?${params.toString()}`);
+      setReportResult(formatLappuReport(data.items));
+      setReportData(data);
+    } catch (error) {
+      console.error(error);
+      setReportResult(t("common.error") || "Error fetching report");
     } finally {
       setLoading(false);
     }
@@ -57,46 +65,75 @@ export default function LappuReportForm() {
   };
 
   return (
-    <form onSubmit={handleGenerate} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div>
-          <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--foreground)" }}>
-            {t("reports.fields.taxonScientificName")}
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto h-full">
+      {/* Top Section: Form Controls */}
+      <div className="card p-6">
+        <h2 className="text-xl font-bold mb-4">{t("reports.labelTitle")}</h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-semibold text-gray-700">{t("reports.fields.taxonScientificName")}</label>
+            <AutocompleteSearch
+              value={taxon}
+              onChange={setTaxon}
+              placeholder={t("reports.placeholders.searchTaxon")}
+              fetchSuggestions={fetchTaxonSuggestions}
+            />
+          </div>
+        </div>
+
+        <div className="mb-6 flex items-center gap-2">
+          <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+            <input 
+              type="checkbox" 
+              checked={showOldLabel} 
+              onChange={(e) => setShowOldLabel(e.target.checked)} 
+              className="w-4 h-4 rounded border-gray-300 text-[var(--accent)] focus:ring-[var(--accent)]" 
+            />
+            {t("reports.fields.showOldLabel")}
           </label>
-          <AutocompleteSearch
-            value={taxon}
-            onChange={setTaxon}
-            placeholder={t("reports.placeholders.searchTaxon")}
-            fetchSuggestions={fetchTaxonSuggestions}
-          />
+        </div>
+
+        <div className="flex flex-wrap gap-3 mb-6">
+          <button type="button" onClick={() => setReportResult("Hae lappu action called")} className="btn-primary">
+            {t("reports.buttons.fetchLabel")}
+          </button>
+          <button type="button" onClick={handleGenerate} disabled={loading} className="btn-primary">
+            <FileText size={16} />
+            {t("reports.buttons.generateLabel")}
+          </button>
+          <button type="button" onClick={() => alert("Talleta lappu ei toteutettu vielä")} className="btn-secondary">
+            {t("reports.buttons.saveLabel")}
+          </button>
+          <button type="button" onClick={() => alert("Poista lappu ei toteutettu vielä")} className="btn-destructive">
+            {t("reports.buttons.deleteLabel")}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-6 border-t border-gray-200">
+          <button type="button" onClick={handlePrint} disabled={!reportResult} className="btn-secondary">
+            <Printer size={16} />
+            {t("common.print")}
+          </button>
+          
+          <button type="button" onClick={handleDownload} disabled={!reportResult} className="btn-secondary">
+            <Download size={16} />
+            {t("reports.buttons.saveReportToTextFile")}
+          </button>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border)" }}>
-        <button type="submit" disabled={loading} className="btn-primary" style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1.25rem", fontSize: "0.875rem", opacity: loading ? 0.6 : 1 }}>
-          <FileText size={16} />
-          {loading ? t("common.generating") : t("common.generate")}
-        </button>
-
-        {reportResult && (
-          <>
-            <button type="button" onClick={handleDownload} style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", fontSize: "0.875rem", border: "1px solid var(--border)", borderRadius: "0.375rem", backgroundColor: "var(--surface, #fff)", color: "var(--foreground)", cursor: "pointer" }}>
-              <Download size={16} />
-              {t("common.saveToFile")}
-            </button>
-            <button type="button" onClick={handlePrint} style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", fontSize: "0.875rem", border: "1px solid var(--border)", borderRadius: "0.375rem", backgroundColor: "var(--surface, #fff)", color: "var(--foreground)", cursor: "pointer" }}>
-              <Printer size={16} />
-              {t("common.print")}
-            </button>
-          </>
-        )}
-      </div>
-
-      {reportResult && (
-        <div style={{ marginTop: "1.5rem", padding: "1.5rem", backgroundColor: "var(--surface, #f9fafb)", border: "1px solid var(--border)", borderRadius: "0.5rem", fontFamily: "monospace", fontSize: "0.8125rem", whiteSpace: "pre-wrap", maxHeight: "500px", overflowY: "auto", lineHeight: 1.6 }}>
-          {reportResult}
+      {/* Bottom Section: Report Output */}
+      <div className="card p-0 flex flex-col min-h-[500px] overflow-hidden">
+        <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 text-sm font-semibold text-gray-700">
+          {t("reports.reportOutput")}
         </div>
-      )}
-    </form>
+        <div className="p-4 flex-1 overflow-auto bg-white">
+          <pre className="font-mono text-[13px] leading-snug whitespace-pre-wrap text-gray-900">
+            {reportResult || (loading ? t("common.generating") : "")}
+          </pre>
+        </div>
+      </div>
+    </div>
   );
 }

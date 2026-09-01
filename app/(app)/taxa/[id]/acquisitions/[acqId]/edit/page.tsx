@@ -1,4 +1,6 @@
 "use client";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
+
 import { useLanguage } from "@/contexts/LanguageContext";
 
 import { useEffect, useState } from "react";
@@ -11,6 +13,7 @@ import AcquisitionForm from "@/components/ui/AcquisitionForm";
 import ErrorMessage from "@/components/ui/ErrorMessage";
 
 export default function EditAcquisitionPage() {
+  useAuthGuard();
   const { t } = useLanguage();
   const params = useParams();
   const router = useRouter();

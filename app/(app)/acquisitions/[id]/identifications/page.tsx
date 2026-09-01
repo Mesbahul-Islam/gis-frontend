@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { isAuthenticated } from "@/lib/api/client";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -35,6 +36,8 @@ const EMPTY_FORM: Omit<MaaritysmerkintaCreate, "hankintaID"> = {
 };
 
 export default function IdentificationsPage() {
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => { setAuthed(isAuthenticated()); }, []);
   const { t } = useLanguage();
   const params = useParams();
   const id = Number(params.id);
@@ -181,7 +184,7 @@ export default function IdentificationsPage() {
           <h1 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>{t('acquisitions.identificationLog')}</h1>
         </div>
         <div className="page-header__actions">
-          <button className="btn-primary" onClick={openAdd} disabled={saving || formOpen}>
+          <button className="btn-primary" hidden={!authed} onClick={openAdd} disabled={saving || formOpen || !authed}>
             <Plus size={14} />{t('acquisitions.addIdentification')}</button>
         </div>
       </div>
@@ -316,10 +319,10 @@ export default function IdentificationsPage() {
             </p>
 
             <div style={{ display: "flex", gap: "0.5rem" }}>
-              <button type="submit" className="btn-primary" disabled={saving}>
+              <button type="submit" className="btn-primary" disabled={saving || !authed}>
                 {saving ? <><Loader2 size={14} className="animate-spin" />{t('common.saving')}</> : (editingId ? t('common.update') : t('common.add'))}
               </button>
-              <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving}>{t('common.cancel')}</button>
+              <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving || !authed}>{t('common.cancel')}</button>
             </div>
           </form>
         )}
@@ -355,10 +358,10 @@ export default function IdentificationsPage() {
                        </div>
                      </div>
                      <div style={{ display: "flex", gap: "0.25rem" }}>
-                       <button type="button" onClick={() => handleEdit(ident)} className="btn-secondary" style={{ padding: "0.25rem" }} title={t('common.edit')}>
+                       <button type="button" hidden={!authed} onClick={() => handleEdit(ident)} className="btn-secondary" style={{ padding: "0.25rem" }} title={t('common.edit')}>
                          <Edit2 size={14} />
                        </button>
-                       <button type="button" onClick={() => handleDelete(ident.maaritysnro)} className="btn-destructive" style={{ padding: "0.25rem" }} title={t('common.delete')}>
+                       <button type="button" hidden={!authed} onClick={() => handleDelete(ident.maaritysnro)} className="btn-destructive" style={{ padding: "0.25rem" }} title={t('common.delete')}>
                          <Trash2 size={14} />
                        </button>
                      </div>

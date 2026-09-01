@@ -320,7 +320,7 @@ export default function DepartmentPage() {
 
               <Package size={22} color="var(--accent)" />
               <h1 className="text-2xl font-semibold">
-                {t('acquisitions.acquisitionNumberHeading', { id })}
+                {t('acquisitions.acquisitionNumberHeading', { id: acquisitionNumber || id })}
               </h1>
             </div>
             <h2 className="text-sm mb-4">{taxonName}</h2>
@@ -331,7 +331,7 @@ export default function DepartmentPage() {
         </div>
         {authed && (
           <div className="page-header__actions">
-            <button className="btn-primary" onClick={openAdd} disabled={busy || formOpen}>
+            <button className="btn-primary" hidden={!authed} onClick={openAdd} disabled={busy || formOpen || !authed}>
               <Plus size={14} />{t('acquisitions.addDepartment')}</button>
           </div>
         )}
@@ -403,11 +403,11 @@ export default function DepartmentPage() {
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-            <button className="btn-primary" onClick={handleSave} disabled={busy}>
+            <button className="btn-primary" onClick={handleSave} disabled={busy || !authed}>
               {busy ? <Loader2 size={13} className="animate-spin" /> : null}
               {editing ? t('common.update') : t('common.save')}
             </button>
-            <button className="btn-secondary" onClick={closeForm} disabled={busy}>{t('common.cancel')}</button>
+            <button className="btn-secondary" onClick={closeForm} disabled={busy || !authed}>{t('common.cancel')}</button>
           </div>
         </div>
       )}
@@ -450,7 +450,7 @@ export default function DepartmentPage() {
                               <Pencil size={14} />{t('common.edit')}</button>
                             <button
                               className="btn-destructive btn-sm"
-                              onClick={() => handleDelete(rec)}
+                              hidden={!authed} onClick={() => handleDelete(rec)}
                               disabled={busy}
                             >
                               <Trash2 size={14} />{t('common.delete')}</button>
@@ -552,11 +552,11 @@ export default function DepartmentPage() {
                 </div>
 
                 <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-                  <button className="btn-primary" onClick={handleSavePlacement} disabled={busy}>
+                  <button className="btn-primary" onClick={handleSavePlacement} disabled={busy || !authed}>
                     {busy ? <Loader2 size={13} className="animate-spin" /> : null}
                     {placementEditing ? t('common.update') : t('common.save')}
                   </button>
-                  <button className="btn-secondary" onClick={closePlacementForm} disabled={busy}>{t('common.cancel')}</button>
+                  <button className="btn-secondary" onClick={closePlacementForm} disabled={busy || !authed}>{t('common.cancel')}</button>
                 </div>
               </div>
             ) : (
@@ -564,7 +564,7 @@ export default function DepartmentPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)", paddingBottom: "0.5rem" }}>
                   <h3 style={{ margin: 0, fontSize: "0.875rem", fontWeight: 600 }}>{t('acquisitions.placements')}</h3>
                   {authed && (
-                    <button className="btn-primary btn-sm" onClick={openAddPlacement} disabled={busy}>
+                    <button className="btn-primary btn-sm" hidden={!authed} onClick={openAddPlacement} disabled={busy || !authed}>
                       <Plus size={14} />{t('acquisitions.addPlacement')}</button>
                   )}
                 </div>
@@ -595,9 +595,12 @@ export default function DepartmentPage() {
                       </dl>
                       {authed && (
                         <div style={{ display: "flex", gap: "0.5rem", padding: "0.75rem 1rem", borderTop: "1px solid var(--border)", backgroundColor: "var(--surface)" }}>
-                          <button className="btn-secondary btn-sm" onClick={() => openEditPlacement(p)} disabled={busy}>
+                          <button className="btn-secondary btn-sm" hidden={!authed} onClick={() => openEditPlacement(p)} disabled={busy || !authed}>
                             <Pencil size={14} />{t('common.edit')}</button>
-                          <button className="btn-destructive btn-sm" onClick={() => handleDeletePlacement(p)} disabled={busy}>
+                          <Link href={`/acquisitions/${detailRec.hankintaID}/department/${p.sijoituspaikan_nro}/tarkastusmerkinta`} className="btn-secondary btn-sm" hidden={!authed}>
+                            Inspections
+                          </Link>
+                          <button className="btn-destructive btn-sm" hidden={!authed} onClick={() => handleDeletePlacement(p)} disabled={busy || !authed}>
                             <Trash2 size={14} />{t('common.delete')}</button>
                         </div>
                       )}

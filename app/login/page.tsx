@@ -7,6 +7,8 @@ import { login } from "@/lib/api/client";
 import ErrorMessage from "@/components/ui/ErrorMessage";
 import { useLanguage } from "@/contexts/LanguageContext";
 
+import Link from "next/link";
+
 function LoginForm() {
   const { t } = useLanguage();
   const router = useRouter();
@@ -42,7 +44,7 @@ function LoginForm() {
             htmlFor="username"
             style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.25rem" }}
           >
-            Käyttäjätunnus
+            {t("common.username")}
           </label>
           <input
             id="username"
@@ -59,7 +61,7 @@ function LoginForm() {
             htmlFor="password"
             style={{ display: "block", fontSize: "0.875rem", fontWeight: 500, marginBottom: "0.25rem" }}
           >
-            Salasana
+            {t("common.password")}
           </label>
           <input
             id="password"
@@ -90,7 +92,7 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   return (
     <div
       style={{
@@ -99,8 +101,21 @@ export default function LoginPage() {
         alignItems: "center",
         justifyContent: "center",
         background: "var(--background)",
+        position: "relative"
       }}
     >
+      <div style={{ position: "absolute", top: "1.5rem", right: "1.5rem" }}>
+        <button
+          type="button"
+          onClick={() => setLanguage(language === "en" ? "fi" : "en")}
+          className="btn-secondary btn-sm"
+          style={{ fontWeight: 500, textTransform: "uppercase" }}
+          title={language === "en" ? "Switch to Finnish" : "Vaihda englanniksi"}
+        >
+          {language === "en" ? "Suomi (FI)" : "English (EN)"}
+        </button>
+      </div>
+
       <div
         style={{
           background: "var(--surface)",
@@ -111,8 +126,10 @@ export default function LoginPage() {
         }}
       >
         <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
-          <Leaf size={32} color="var(--accent)" style={{ margin: "0 auto 0.5rem" }} />
-          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>GIS</h1>
+          <Link href="/home" style={{ textDecoration: "none", color: "inherit", display: "inline-block" }}>
+            <Leaf size={32} color="var(--accent)" style={{ margin: "0 auto 0.5rem" }} />
+            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>GIS</h1>
+          </Link>
           <p style={{ color: "var(--muted)", fontSize: "0.875rem", margin: "0.25rem 0 0" }}>
             {t("home.overview")}
           </p>

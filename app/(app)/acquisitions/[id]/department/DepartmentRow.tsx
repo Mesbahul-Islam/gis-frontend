@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { ChevronDown, ChevronRight, Loader2, Pencil, Trash2, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Pencil, Trash2, Plus, ClipboardList } from "lucide-react";
 import type { Osastopaikka, Sijoituspaikka, SijoituspaikkaCreate, ListaStatus } from "@/lib/types";
 import {
   getSijoituspaikatByOsastoNumero,
@@ -11,6 +12,8 @@ import {
   deleteSijoituspaikka,
   getListaStatus,
 } from "@/lib/api/acquisitions";
+
+import { useParams } from "next/navigation";
 
 interface Props {
   department: Osastopaikka;
@@ -22,6 +25,7 @@ interface Props {
 
 export default function DepartmentRow({ department, authed, onEdit, onDelete, busy }: Props) {
   const { t } = useLanguage();
+  const { id } = useParams();
   const [expanded, setExpanded] = useState(false);
   const [placements, setPlacements] = useState<Sijoituspaikka[]>([]);
   const [loading, setLoading] = useState(false);
@@ -269,16 +273,24 @@ export default function DepartmentRow({ department, authed, onEdit, onDelete, bu
                             <td>{p.sijoituspvm || "—"}</td>
                             <td>{p.ruutu || "—"}</td>
                             <td>
-                              {authed && (
-                                <div style={{ display: "flex", gap: "0.25rem", justifyContent: "flex-end" }}>
-                                  <button className="btn-secondary btn-sm" onClick={() => openEdit(p)}>
-                                    <Pencil size={12} />
-                                  </button>
-                                  <button className="btn-destructive btn-sm" onClick={() => removePlacement(p.sijoituspaikan_nro)}>
-                                    <Trash2 size={12} />
-                                  </button>
-                                </div>
-                              )}
+                              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                                <Link
+                                  href={`/acquisitions/${id}/department/${p.sijoituspaikan_nro}/tarkastusmerkinta`}
+                                  className="btn-primary btn-sm"
+                                >
+                                  <ClipboardList size={13} /> Inspections
+                                </Link>
+                                {authed && (
+                                  <>
+                                    <button className="btn-secondary btn-sm" onClick={() => openEdit(p)}>
+                                      {t('common.edit')}
+                                    </button>
+                                    <button className="btn-destructive btn-sm" onClick={() => removePlacement(p.sijoituspaikan_nro)}>
+                                      <Trash2 size={12} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))

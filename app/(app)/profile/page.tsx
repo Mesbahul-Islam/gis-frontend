@@ -1,26 +1,29 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { User, Lock, Save, Loader2, Key } from "lucide-react";
+import { User, Save, Loader2, Key } from "lucide-react";
 import { getCurrentUser, updateCurrentUser } from "@/lib/api/client";
 import ErrorMessage from "@/components/ui/ErrorMessage";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
 
 export default function ProfilePage() {
   const { t } = useLanguage();
-  
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  
+
   const [user, setUser] = useState<{ username: string, role_name: string } | null>(null);
-  
+
   const [form, setForm] = useState({
     username: "",
     password: "",
     confirmPassword: ""
   });
+
+  useAuthGuard();
 
   useEffect(() => {
     fetchUser();
@@ -29,8 +32,8 @@ export default function ProfilePage() {
   const fetchUser = async () => {
     try {
       const data = await getCurrentUser();
-      setUser(data);
       if (data) {
+        setUser(data);
         setForm(f => ({ ...f, username: data.username }));
       }
     } catch (e: any) {
@@ -78,131 +81,100 @@ export default function ProfilePage() {
   };
 
   if (loading) {
-    return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-gray-400" /></div>;
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "2rem", color: "var(--muted)" }}>
+        <Loader2 size={16} className="animate-spin" /> Loading...
+      </div>
+    );
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-8">
-      <div className="page-header mb-8">
-        <div>
-          <div className="flex gap-2">
-            <h1 className="text-2xl md:text-3xl font-bold">{t("sidebar.profile") || "Profile"}</h1>
-            <User size={24} color="var(--accent)" />
-          </div>
-          <p className="text-sm text-gray-500 mt-1">Manage your account settings and password</p>
+    <div>
+      <div className="mb-6 flex items-center gap-2">
+        <div className="page-header__title">
+          <User size={22} color="var(--accent)" />
+          <h1 style={{ fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>{t("sidebar.profile") || "Profile"}</h1>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-lg font-medium text-gray-900 flex items-center gap-2">
-            <User className="w-5 h-5 text-gray-500" /> Account Information
+      {error && <ErrorMessage message={error} />}
+      {success && (
+        <div style={{ marginBottom: "1rem", padding: "0.75rem 1rem", borderRadius: "0.5rem", fontSize: "0.875rem", backgroundColor: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0" }}>
+          {success}
+        </div>
+      )}
+
+      <div className="card" style={{ marginBottom: "1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div style={{ width: "3rem", height: "3rem", borderRadius: "50%", backgroundColor: "var(--accent)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "1.25rem", textTransform: "uppercase" }}>
+            {user?.username.charAt(0)}
+          </div>
+          <div>
+            <p style={{ fontWeight: 600, margin: 0 }}>{user?.username}</p>
+            <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.03em", fontWeight: 500, margin: "0.25rem 0 0" }}>
+              Role: {user?.role_name}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <div className="card" style={{ marginBottom: "1rem" }}>
+          <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <User size={16} color="var(--muted)" /> Account Information
           </h2>
-        </div>
-        
-        <div className="p-6">
-          {error && <ErrorMessage message={error} />}
-          {success && (
-            <div className="mb-4 p-3 bg-green-50 text-green-700 rounded-md text-sm border border-green-200">
-              {success}
-            </div>
-          )}
 
-          <div className="mb-6 flex items-center gap-3">
-             <div className="w-12 h-12 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-bold text-xl uppercase">
-               {user?.username.charAt(0)}
-             </div>
-             <div>
-               <p className="font-semibold text-gray-900">{user?.username}</p>
-               <p className="text-xs text-gray-500 uppercase tracking-wider font-medium bg-gray-100 inline-block px-2 py-1 rounded mt-1">
-                 Role: {user?.role_name}
-               </p>
-             </div>
+          <div className="form-row">
+            <label htmlFor="username" style={{ fontSize: "0.875rem", fontWeight: 500 }}>Username</label>
+            <input
+              type="text"
+              id="username"
+              value={form.username}
+              onChange={(e) => setForm(f => ({ ...f, username: e.target.value }))}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="card" style={{ marginBottom: "1rem" }}>
+          <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: "0 0 1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Key size={16} color="var(--muted)" /> Change Password
+          </h2>
+
+          <div className="form-row">
+            <label htmlFor="password" style={{ fontSize: "0.875rem", fontWeight: 500 }}>
+              New Password<br />
+              <span style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 400 }}>(leave blank to keep current)</span>
+            </label>
+            <input
+              type="password"
+              id="password"
+              value={form.password}
+              onChange={(e) => setForm(f => ({ ...f, password: e.target.value }))}
+            />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-                Username
-              </label>
-              <div className="relative rounded-md shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-4 w-4 text-gray-400" />
-                </div>
-                <input
-                  type="text"
-                  id="username"
-                  className="pl-10 block w-full border-gray-300 rounded-md sm:text-sm focus:ring-green-500 focus:border-green-500"
-                  style={{ padding: "0.5rem 0.75rem 0.5rem 2.5rem", border: "1px solid var(--border)", width: "100%", borderRadius: "0.375rem" }}
-                  value={form.username}
-                  onChange={(e) => setForm(f => ({ ...f, username: e.target.value }))}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-gray-200 mt-6">
-              <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
-                <Key className="w-4 h-4 text-gray-500" /> Change Password
-              </h3>
-              
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                    New Password <span className="text-gray-400 font-normal">(leave blank to keep current)</span>
-                  </label>
-                  <div className="relative rounded-md shadow-sm">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Lock className="h-4 w-4 text-gray-400" />
-                    </div>
-                    <input
-                      type="password"
-                      id="password"
-                      className="pl-10 block w-full border-gray-300 rounded-md sm:text-sm focus:ring-green-500 focus:border-green-500"
-                      style={{ padding: "0.5rem 0.75rem 0.5rem 2.5rem", border: "1px solid var(--border)", width: "100%", borderRadius: "0.375rem" }}
-                      value={form.password}
-                      onChange={(e) => setForm(f => ({ ...f, password: e.target.value }))}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
-                    Confirm New Password
-                  </label>
-                  <div className="relative rounded-md shadow-sm">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Lock className="h-4 w-4 text-gray-400" />
-                    </div>
-                    <input
-                      type="password"
-                      id="confirmPassword"
-                      className="pl-10 block w-full border-gray-300 rounded-md sm:text-sm focus:ring-green-500 focus:border-green-500"
-                      style={{ padding: "0.5rem 0.75rem 0.5rem 2.5rem", border: "1px solid var(--border)", width: "100%", borderRadius: "0.375rem" }}
-                      value={form.confirmPassword}
-                      onChange={(e) => setForm(f => ({ ...f, confirmPassword: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-6 border-t border-gray-200">
-              <button
-                type="submit"
-                disabled={saving}
-                className="btn-primary flex items-center gap-2"
-              >
-                {saving ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
-                ) : (
-                  <><Save className="w-4 h-4" /> Save Changes</>
-                )}
-              </button>
-            </div>
-          </form>
+          <div className="form-row">
+            <label htmlFor="confirmPassword" style={{ fontSize: "0.875rem", fontWeight: 500 }}>Confirm New Password</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              value={form.confirmPassword}
+              onChange={(e) => setForm(f => ({ ...f, confirmPassword: e.target.value }))}
+            />
+          </div>
         </div>
-      </div>
+
+        <div className="form-actions">
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? (
+              <><Loader2 size={14} className="animate-spin" /> Saving...</>
+            ) : (
+              <><Save size={14} /> Save Changes</>
+            )}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

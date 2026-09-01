@@ -535,6 +535,22 @@ export interface PaginatedResponse<T> {
   pages: number;
 }
 
+// ── Tarkastusmerkinta (Inspection entries) ──────────────────────────────────
+export interface Tarkastusmerkinta {
+  tarkastusnro: number;
+  tarkastuspvm: string | null;
+  elavia_yksiloita: string | null;
+  menestymista_koskevat_havainnot: string | null;
+  tarkastaja: string | null;
+  kasvin_huomautuksia: string | null;
+  sijoituspaikan_nro: number | null;
+  uus_tarkastuspvm: string | null;
+}
+
+export interface TarkastusmerkintaCreate extends Omit<Tarkastusmerkinta, "tarkastusnro"> {
+  tarkastusnro?: number;
+}
+
 export interface ApiError {
   detail: string | { msg: string; type: string }[];
 }

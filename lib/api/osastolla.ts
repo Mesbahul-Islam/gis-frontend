@@ -5,6 +5,7 @@ export interface OsastollaItem {
   hankintaID: number | null;
   hankintanumero: string | null;
   tieteellinen_nimi: string | null;
+  auktori: string | null;
   sijoituspaikan_nimi: string | null;
   osaston_nimi: string | null;
 }

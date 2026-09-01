@@ -5,7 +5,7 @@ import { User, Shield, List as ListIcon, Plus, Loader2, AlertCircle, Trash2 } fr
 import { getUsers, createUser, deleteUser, User as UserType, getDropdownList, createDropdownItem } from "@/lib/api/admin";
 import Modal from "@/components/ui/Modal";
 import ErrorMessage from "@/components/ui/ErrorMessage";
-import { getCurrentUser } from "@/lib/api/client";
+import { getCurrentUser, isAuthenticated } from "@/lib/api/client";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -46,6 +46,10 @@ export default function AdminPage() {
   const [listError, setListError] = useState("");
 
   useEffect(() => {
+    if (!isAuthenticated()) {
+      window.location.href = "/login?next=/admin";
+      return;
+    }
     getCurrentUser().then(user => {
       if (user?.role_name === "admin") {
         setIsAdmin(true);
@@ -182,7 +186,8 @@ export default function AdminPage() {
           {loadingUsers ? (
             <div className="py-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-gray-400" /></div>
           ) : (
-            <div className="card overflow-hidden">
+            <div className="card">
+              <div className="table-scroll">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
@@ -215,6 +220,7 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>
@@ -244,7 +250,8 @@ export default function AdminPage() {
           {loadingList ? (
             <div className="py-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-gray-400" /></div>
           ) : (
-            <div className="card overflow-hidden">
+            <div className="card">
+              <div className="table-scroll">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
@@ -267,6 +274,7 @@ export default function AdminPage() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>

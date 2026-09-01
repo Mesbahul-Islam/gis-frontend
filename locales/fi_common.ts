@@ -24,8 +24,11 @@ export const fi = {
     print: "Tulosta",
     error: "Virhe",
     any: "Kaikki",
+    all: "Kaikki",
     selectAll: "Valitse kaikki",
-    search: "Hae..."
+    search: "Hae...",
+    username: "Käyttäjätunnus",
+    password: "Salasana"
   },
   sidebar: {
     dashboard: "Aloitussivu",

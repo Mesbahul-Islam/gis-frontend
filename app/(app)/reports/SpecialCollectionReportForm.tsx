@@ -2,15 +2,17 @@
 
 import { useState, useEffect } from "react";
 import { FileText, Download, Printer } from "lucide-react";
-import { generateSpecialCollectionReport } from "@/lib/api/reports";
 import { apiFetch } from "@/lib/api/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { ReportResponse, ReportItem } from "@/lib/reports/types";
+import { formatStandardReport, standardReportToCsv } from "@/lib/reports/formatters";
 
 export default function SpecialCollectionReportForm() {
   const { t } = useLanguage();
   const [collection, setCollection] = useState("");
   const [loading, setLoading] = useState(false);
   const [reportResult, setReportResult] = useState<string | null>(null);
+  const [reportData, setReportData] = useState<ReportItem[]>([]);
   const [collectionList, setCollectionList] = useState<string[]>([]);
 
   const [options, setOptions] = useState({
@@ -66,17 +68,34 @@ export default function SpecialCollectionReportForm() {
   };
 
   const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     setLoading(true);
     setReportResult(null);
+    setReportData([]);
+
     try {
-      const response = await generateSpecialCollectionReport({
-        collection_name: collection,
-        ...options,
-      });
-      setReportResult(response.report);
-    } catch {
-      setReportResult(t("common.error"));
+      const params = new URLSearchParams();
+      if (collection) params.append("collection_name", collection);
+      
+      if (options.extensiveData) params.append("extensiveData", "true");
+      if (options.department) params.append("department", "true");
+      if (options.lastInspection) params.append("lastInspection", "true");
+      if (options.allInspections) params.append("allInspections", "true");
+      if (options.determinationMarks) params.append("determinationMarks", "true");
+      if (options.seedData) params.append("seedData", "true");
+      if (options.actions) params.append("actions", "true");
+      if (options.cultivationPurpose) params.append("cultivationPurpose", "true");
+      if (options.sampleData) params.append("sampleData", "true");
+      if (options.originData) params.append("originData", "true");
+
+      const data = await apiFetch<ReportResponse>(`/raportit/erikois?${params.toString()}`);
+      setReportData(data.items || []);
+      
+      const formatted = formatStandardReport("ERIKOISKOKOELMARAPORTTI / SPECIAL COLLECTION REPORT", data.items || [], options);
+      setReportResult(formatted);
+    } catch (error) {
+      console.error("Error generating report:", error);
+      setReportResult("Virhe raportin luonnissa / Error generating report");
     } finally {
       setLoading(false);
     }
@@ -89,6 +108,18 @@ export default function SpecialCollectionReportForm() {
     const a = document.createElement("a");
     a.href = url;
     a.download = "special_collection_report.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadCsv = () => {
+    if (!reportData || reportData.length === 0) return;
+    const csv = standardReportToCsv(reportData);
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "special_collection_report.csv";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -124,245 +155,111 @@ export default function SpecialCollectionReportForm() {
   ];
 
   return (
-    <form onSubmit={handleGenerate} className="space-y-6">
-      {/* Collection Selector */}
-      <div style={{ maxWidth: "400px" }}>
-        <label
-          className="block text-sm font-medium mb-1.5"
-          style={{ color: "var(--foreground)" }}
-        >
-          {t("reports.fields.specialCollection")}
-        </label>
-        <select
-          value={collection}
-          onChange={(e) => setCollection(e.target.value)}
-          style={{
-            width: "100%",
-            padding: "0.375rem 0.625rem",
-            fontSize: "0.875rem",
-            border: "1px solid var(--border)",
-            borderRadius: "0.375rem",
-            backgroundColor: "var(--surface, #fff)",
-            color: "var(--foreground)",
-          }}
-        >
-          {collectionList.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto h-full">
+      {/* Top Section: Form Controls */}
+      <div className="card p-6">
+        <h2 className="text-xl font-bold mb-4">{t("reports.specialCollectionTitle")}</h2>
 
-      {/* Include Fields */}
-      <div
-        style={{
-          backgroundColor: "var(--surface, #f9fafb)",
-          border: "1px solid var(--border)",
-          borderRadius: "0.5rem",
-          padding: "1.25rem",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: "1rem",
-            paddingBottom: "0.75rem",
-            borderBottom: "1px solid var(--border)",
-          }}
-        >
-          <h3 style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--foreground)", margin: 0 }}>
-            {t("reports.fields.includeInReport")}
-          </h3>
-          <label
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              fontSize: "0.8125rem",
-              color: "var(--muted)",
-              cursor: "pointer",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={isAllChecked}
-              onChange={(e) => handleToggleAll(e.target.checked)}
-              style={{ accentColor: "var(--accent)", width: "14px", height: "14px" }}
-            />
-            Select All
-          </label>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-semibold text-gray-700">{t("reports.fields.specialCollection")}</label>
+            <select
+              value={collection}
+              onChange={(e) => setCollection(e.target.value)}
+              className="w-full p-2 border rounded bg-white text-sm focus:ring-2 focus:ring-[var(--accent)] outline-none"
+              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
+            >
+              {collectionList.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div style={{ display: "flex", gap: "2rem", alignItems: "flex-start" }}>
-          {/* Left column: main fields */}
-          <div style={{ flex: 1 }}>
-            {mainFields.map((field) => (
-              <label
-                key={field.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  fontSize: "0.8125rem",
-                  color: "var(--foreground)",
-                  cursor: "pointer",
-                  padding: "0.3rem 0",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={options[field.id]}
-                  onChange={() => handleCheckboxChange(field.id)}
-                  style={{ accentColor: "var(--accent)", width: "14px", height: "14px", flexShrink: 0 }}
-                />
-                <span>{field.label}</span>
-              </label>
-            ))}
-          </div>
-
-          {/* Right column: inspection group */}
-          <div style={{ flex: 1 }}>
-            <div
-              style={{
-                border: "1px solid var(--border)",
-                borderRadius: "0.375rem",
-                padding: "0.875rem",
-                backgroundColor: "var(--surface, #fff)",
-              }}
-            >
-              <p
-                style={{
-                  fontSize: "0.6875rem",
-                  fontWeight: 600,
-                  color: "var(--muted)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  margin: "0 0 0.625rem 0",
-                }}
-              >
-                {t("reports.fields.inspectionAndDept")}
-              </p>
-              {inspectionFields.map((field) => (
-                <label
-                  key={field.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    fontSize: "0.8125rem",
-                    color: "var(--foreground)",
-                    cursor: "pointer",
-                    padding: "0.3rem 0",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={options[field.id]}
-                    onChange={() => handleCheckboxChange(field.id)}
-                    style={{ accentColor: "var(--accent)", width: "14px", height: "14px", flexShrink: 0 }}
-                  />
-                  <span>{field.label}</span>
-                </label>
-              ))}
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-gray-700 mb-3">{t("reports.fields.options")}</h3>
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <h4 className="text-xs font-semibold text-gray-500 uppercase">{t("reports.fields.basicInfo")}</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
+                {mainFields.map((field) => (
+                  <label key={field.id} className="grid grid-cols-[20px_1fr] items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={options[field.id as keyof typeof options]}
+                      onChange={() => handleCheckboxChange(field.id as keyof typeof options)}
+                      className="mt-0.5 w-4 h-4 rounded border-gray-300"
+                    />
+                    <span className="text-sm text-gray-800">{field.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-3">
+              <h4 className="text-xs font-semibold text-gray-500 uppercase">{t("reports.fields.inspectionAndDept")}</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
+                {inspectionFields.map((field) => (
+                  <label key={field.id} className="grid grid-cols-[20px_1fr] items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={options[field.id as keyof typeof options]}
+                      onChange={() => handleCheckboxChange(field.id as keyof typeof options)}
+                      className="mt-0.5 w-4 h-4 rounded border-gray-300"
+                    />
+                    <span className="text-sm text-gray-800">{field.label}</span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
+          
+          <div className="mt-4 flex items-center p-3 bg-gray-50 rounded border border-gray-200 w-fit">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isAllChecked}
+                onChange={(e) => handleToggleAll(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded border-gray-300"
+              />
+              <span>{t("common.selectAll")}</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={handleGenerate} disabled={loading} className="btn-primary">
+            <FileText size={16} />
+            {t("reports.buttons.generateSpecialCollection")}
+          </button>
+          
+          <button type="button" onClick={handlePrint} disabled={!reportResult} className="btn-secondary">
+            <Printer size={16} />
+            {t("common.print")}
+          </button>
+          
+          <button type="button" onClick={handleDownload} disabled={!reportResult} className="btn-secondary">
+            <Download size={16} />
+            {t("reports.buttons.saveReportToTextFile")}
+          </button>
+
+          <button type="button" onClick={handleDownloadCsv} disabled={!reportData.length} className="btn-secondary">
+            <Download size={16} />
+            CSV
+          </button>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-          paddingTop: "0.75rem",
-          borderTop: "1px solid var(--border)",
-        }}
-      >
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn-primary"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            padding: "0.5rem 1.25rem",
-            fontSize: "0.875rem",
-            opacity: loading ? 0.6 : 1,
-          }}
-        >
-          <FileText size={16} />
-          {loading ? t("common.generating") : t("reports.buttons.generateSpecialCollection")}
-        </button>
-
-        {reportResult && (
-          <>
-            <button
-              type="button"
-              onClick={handleDownload}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                fontSize: "0.875rem",
-                border: "1px solid var(--border)",
-                borderRadius: "0.375rem",
-                backgroundColor: "var(--surface, #fff)",
-                color: "var(--foreground)",
-                cursor: "pointer",
-              }}
-            >
-              <Download size={16} />
-              {t("common.saveToFile")}
-            </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                fontSize: "0.875rem",
-                border: "1px solid var(--border)",
-                borderRadius: "0.375rem",
-                backgroundColor: "var(--surface, #fff)",
-                color: "var(--foreground)",
-                cursor: "pointer",
-              }}
-            >
-              <Printer size={16} />
-              {t("common.print")}
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Report Output */}
-      {reportResult && (
-        <div
-          style={{
-            marginTop: "1.5rem",
-            padding: "1.5rem",
-            backgroundColor: "var(--surface, #f9fafb)",
-            border: "1px solid var(--border)",
-            borderRadius: "0.5rem",
-            fontFamily: "monospace",
-            fontSize: "0.8125rem",
-            whiteSpace: "pre-wrap",
-            maxHeight: "500px",
-            overflowY: "auto",
-            lineHeight: 1.6,
-          }}
-        >
-          {reportResult}
+      {/* Bottom Section: Report Output */}
+      <div className="card p-0 flex flex-col min-h-[500px] overflow-hidden">
+        <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 text-sm font-semibold text-gray-700">
+          {t("reports.reportOutput")}
         </div>
-      )}
-    </form>
+        <div className="p-4 flex-1 overflow-auto bg-white">
+          <pre className="font-mono text-[13px] leading-snug whitespace-pre-wrap text-gray-900">
+            {reportResult || (loading ? t("common.generating") : "")}
+          </pre>
+        </div>
+      </div>
+    </div>
   );
 }

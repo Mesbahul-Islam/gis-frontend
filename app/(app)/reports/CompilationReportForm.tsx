@@ -2,11 +2,12 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { FileText, Download, Printer } from "lucide-react";
-import { generateCompilationReport } from "@/lib/api/reports";
 import AutocompleteSearch from "@/components/ui/AutocompleteSearch";
 import { getTaksonit } from "@/lib/api/taxa";
 import { apiFetch } from "@/lib/api/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { ReportResponse, ReportItem } from "@/lib/reports/types";
+import { formatStandardReport, standardReportToCsv } from "@/lib/reports/formatters";
 
 export default function CompilationReportForm() {
   const { t } = useLanguage();
@@ -14,6 +15,7 @@ export default function CompilationReportForm() {
   const [status, setStatus] = useState("Any");
   const [loading, setLoading] = useState(false);
   const [reportResult, setReportResult] = useState<string | null>(null);
+  const [reportData, setReportData] = useState<ReportItem[]>([]);
   const [statusList, setStatusList] = useState<string[]>([]);
 
   // Fetch status list from the database
@@ -44,17 +46,42 @@ export default function CompilationReportForm() {
   }, []);
 
   const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     setLoading(true);
     setReportResult(null);
     try {
-      const response = await generateCompilationReport({ taxon, status });
-      setReportResult(response.report);
-    } catch {
-      setReportResult(t("common.error"));
+      const params = new URLSearchParams();
+      if (taxon) params.append("taxon", taxon);
+      if (status && status !== "Any") params.append("status", status);
+      
+      const data = await apiFetch<ReportResponse>(`/raportit/kokooma?${params.toString()}`);
+      setReportData(data.items || []);
+      
+      const filters: Record<string, string | undefined> = {};
+      if (taxon) filters["Taxon"] = taxon;
+      if (status && status !== "Any") filters["Status"] = status;
+      
+      const formatted = formatStandardReport("KOKOOMERAPORTTI / COMPILATION REPORT", data.items || [], filters);
+      setReportResult(formatted);
+    } catch (err) {
+      console.error(err);
+      setReportResult(t("reports.errors.fetchFailed") || "Error generating report");
+      setReportData([]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDownloadCsv = () => {
+    if (!reportData || reportData.length === 0) return;
+    const csv = standardReportToCsv(reportData);
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "compilation_report.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleDownload = () => {
@@ -80,148 +107,97 @@ export default function CompilationReportForm() {
     }
   };
 
+  const [sortBy, setSortBy] = useState("scientific_name");
+
   return (
-    <form onSubmit={handleGenerate} className="space-y-6">
-      {/* Search Fields */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div>
-          <label
-            className="block text-sm font-medium mb-1.5"
-            style={{ color: "var(--foreground)" }}
-          >
-            {t("reports.fields.taxonScientificName")}
-          </label>
-          <AutocompleteSearch
-            value={taxon}
-            onChange={setTaxon}
-            placeholder={t("reports.placeholders.searchTaxon")}
-            fetchSuggestions={fetchTaxonSuggestions}
-          />
-          <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
-            {t("reports.placeholders.leaveEmptyTaxa")}
-          </p>
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto h-full">
+      {/* Top Section: Form Controls */}
+      <div className="card p-6">
+        <h2 className="text-xl font-bold mb-4">{t("reports.speciesListTitle")}</h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-semibold text-gray-700">{t("reports.fields.taxonScientificName")}</label>
+            <AutocompleteSearch
+              value={taxon}
+              onChange={setTaxon}
+              placeholder={t("reports.placeholders.searchTaxon")}
+              fetchSuggestions={fetchTaxonSuggestions}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-semibold text-gray-700">{t("reports.fields.status")}</label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="w-full p-2 border rounded bg-white text-sm focus:ring-2 focus:ring-[var(--accent)] outline-none"
+              style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
+            >
+              <option value="Any">{t("common.any")}</option>
+              {statusList.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div>
-          <label
-            className="block text-sm font-medium mb-1.5"
-            style={{ color: "var(--foreground)" }}
-          >
-            {t("reports.fields.status")}
-          </label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "0.375rem 0.625rem",
-              fontSize: "0.875rem",
-              border: "1px solid var(--border)",
-              borderRadius: "0.375rem",
-              backgroundColor: "var(--surface, #fff)",
-              color: "var(--foreground)",
-            }}
-          >
-            <option value="Any">{t("common.any")}</option>
-            {statusList.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+
+        <div className="mb-6 border border-gray-200 rounded p-4 bg-gray-50/50 w-fit">
+          <span className="text-sm font-medium text-gray-700 mr-4">{t("reports.fields.sortBy")}:</span>
+          <div className="flex items-center gap-4 mt-2">
+            <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+              <input type="radio" name="sortBy" value="scientific_name" checked={sortBy === "scientific_name"} onChange={(e) => setSortBy(e.target.value)} className="w-4 h-4 text-[var(--accent)] focus:ring-[var(--accent)]" />
+              {t("reports.sort.scientificName")}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+              <input type="radio" name="sortBy" value="acquisition_number" checked={sortBy === "acquisition_number"} onChange={(e) => setSortBy(e.target.value)} className="w-4 h-4 text-[var(--accent)] focus:ring-[var(--accent)]" />
+              {t("reports.sort.acquisitionNumber")}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+              <input type="radio" name="sortBy" value="family" checked={sortBy === "family"} onChange={(e) => setSortBy(e.target.value)} className="w-4 h-4 text-[var(--accent)] focus:ring-[var(--accent)]" />
+              {t("reports.sort.family")}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+              <input type="radio" name="sortBy" value="department" checked={sortBy === "department"} onChange={(e) => setSortBy(e.target.value)} className="w-4 h-4 text-[var(--accent)] focus:ring-[var(--accent)]" />
+              {t("reports.sort.department")}
+            </label>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={handleGenerate} disabled={loading} className="btn-primary">
+            <FileText size={16} />
+            {t("reports.buttons.generateSpeciesList")}
+          </button>
+          
+          <button type="button" onClick={handlePrint} disabled={!reportResult} className="btn-secondary">
+            <Printer size={16} />
+            {t("common.print")}
+          </button>
+          
+          <button type="button" onClick={handleDownload} disabled={!reportResult} className="btn-secondary">
+            <Download size={16} />
+            {t("reports.buttons.saveReportToTextFile")}
+          </button>
+          
+          <button type="button" onClick={handleDownloadCsv} disabled={!reportData || reportData.length === 0} className="btn-secondary">
+            <Download size={16} />
+            CSV
+          </button>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-          paddingTop: "0.75rem",
-          borderTop: "1px solid var(--border)",
-        }}
-      >
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn-primary"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            padding: "0.5rem 1.25rem",
-            fontSize: "0.875rem",
-            opacity: loading ? 0.6 : 1,
-          }}
-        >
-          <FileText size={16} />
-          {loading ? t("common.generating") : t("common.generate")}
-        </button>
-
-        {reportResult && (
-          <>
-            <button
-              type="button"
-              onClick={handleDownload}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                fontSize: "0.875rem",
-                border: "1px solid var(--border)",
-                borderRadius: "0.375rem",
-                backgroundColor: "var(--surface, #fff)",
-                color: "var(--foreground)",
-                cursor: "pointer",
-              }}
-            >
-              <Download size={16} />
-              {t("common.saveToFile")}
-            </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.5rem 1rem",
-                fontSize: "0.875rem",
-                border: "1px solid var(--border)",
-                borderRadius: "0.375rem",
-                backgroundColor: "var(--surface, #fff)",
-                color: "var(--foreground)",
-                cursor: "pointer",
-              }}
-            >
-              <Printer size={16} />
-              {t("common.print")}
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Report Output */}
-      {reportResult && (
-        <div
-          style={{
-            marginTop: "1.5rem",
-            padding: "1.5rem",
-            backgroundColor: "var(--surface, #f9fafb)",
-            border: "1px solid var(--border)",
-            borderRadius: "0.5rem",
-            fontFamily: "monospace",
-            fontSize: "0.8125rem",
-            whiteSpace: "pre-wrap",
-            maxHeight: "500px",
-            overflowY: "auto",
-            lineHeight: 1.6,
-          }}
-        >
-          {reportResult}
+      {/* Bottom Section: Report Output */}
+      <div className="card p-0 flex flex-col min-h-[500px] overflow-hidden">
+        <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 text-sm font-semibold text-gray-700">
+          {t("reports.reportOutput")}
         </div>
-      )}
-    </form>
+        <div className="p-4 flex-1 overflow-auto bg-white">
+          <pre className="font-mono text-[13px] leading-snug whitespace-pre-wrap text-gray-900">
+            {reportResult || (loading ? t("common.generating") : "")}
+          </pre>
+        </div>
+      </div>
+    </div>
   );
 }

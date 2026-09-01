@@ -1,4 +1,6 @@
 "use client";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
+
 import { useLanguage } from "@/contexts/LanguageContext";
 
 import { useRouter } from "next/navigation";
@@ -9,6 +11,7 @@ import type { HankintatiedotCreate } from "@/lib/types";
 import AcquisitionForm from "@/components/ui/AcquisitionForm";
 
 export default function NewAcquisitionPage() {
+  useAuthGuard();
   const { t } = useLanguage();
   const router = useRouter();
 

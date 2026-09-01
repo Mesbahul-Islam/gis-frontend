@@ -24,8 +24,11 @@ export const en = {
     print: "Print",
     error: "Error",
     any: "Any",
+    all: "All",
     selectAll: "Select All",
-    search: "Search..."
+    search: "Search...",
+    username: "Username",
+    password: "Password"
   },
   sidebar: {
     dashboard: "Dashboard",

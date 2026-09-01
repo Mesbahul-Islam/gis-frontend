@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { isAuthenticated } from "@/lib/api/client";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -32,6 +33,8 @@ const EMPTY_FORM: Omit<AlkuperaaKoskevatTiedotCreate, "hankintaID" | "alkupera_n
 };
 
 export default function AlkuperatiedotPage() {
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => { setAuthed(isAuthenticated()); }, []);
   const { t } = useLanguage();
   const params = useParams();
   const id = Number(params.id);
@@ -153,7 +156,7 @@ export default function AlkuperatiedotPage() {
 
               <Package size={22} color="var(--accent)" />
               <h1 className="text-2xl font-semibold">
-                {t('acquisitions.acquisitionNumberHeading', { id })}
+                {t('acquisitions.acquisitionNumberHeading', { id: acquisitionNumber || id })}
               </h1>
             </div>
             <h2 className="text-sm mb-4">{taxonName}</h2>
@@ -244,7 +247,7 @@ export default function AlkuperatiedotPage() {
 
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem", flexWrap: "wrap" }}>
-          <button type="submit" className="btn-primary" disabled={saving}>
+          <button type="submit" className="btn-primary" disabled={saving || !authed}>
             {saving ? <><Loader2 size={14} className="animate-spin" />{t('common.saving')}</> : (existing ? t('common.update') : t('common.create'))}
           </button>
           <Link href={`/acquisitions/${id}`} className="btn-secondary">{t('common.back')}</Link>

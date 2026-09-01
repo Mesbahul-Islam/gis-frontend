@@ -44,18 +44,18 @@ export default function Sidebar() {
 
   function handleLogout() {
     logout();
-    router.push("/login");
+    window.location.href = "/login";
   }
 
   const publicNavItems = [
     { href: "/home", label: t("sidebar.dashboard"), icon: LayoutDashboard },
-    { href: "/taxa", label: t("sidebar.taxa"), icon: Leaf },
+    { href: "/acquisitions", label: t("sidebar.acquisitions"), icon: Package },
     { href: "/suppliers", label: t("sidebar.suppliers"), icon: Truck },
+    { href: "/osastolla", label: t("sidebar.placements"), icon: Leaf },
   ];
 
   const authedNavItems = [
-    { href: "/acquisitions", label: t("sidebar.acquisitions"), icon: Package },
-    { href: "/osastolla", label: t("sidebar.placements"), icon: Leaf },
+    { href: "/taxa", label: t("sidebar.taxa"), icon: Leaf },
     { href: "/reports", label: t("sidebar.reports"), icon: FileText },
   ];
 

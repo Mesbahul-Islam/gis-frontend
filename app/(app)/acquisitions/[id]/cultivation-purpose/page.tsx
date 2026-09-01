@@ -182,7 +182,7 @@ export default function CultivationPurposePage() {
 
               <Package size={22} color="var(--accent)" />
               <h1 className="text-2xl font-semibold">
-                {t('acquisitions.acquisitionNumberHeading', { id })}
+                {t('acquisitions.acquisitionNumberHeading', { id: acquisitionNumber || id })}
               </h1>
             </div>
             <h2 className="text-sm mb-4">{taxonName}</h2>
@@ -256,11 +256,11 @@ export default function CultivationPurposePage() {
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-            <button className="btn-primary" onClick={handleSave} disabled={busy}>
+            <button className="btn-primary" onClick={handleSave} disabled={busy || !authed}>
               {busy ? <Loader2 size={13} className="animate-spin" /> : null}
               {editing ? t('common.update') : t('common.save')}
             </button>
-            <button className="btn-secondary" onClick={closeForm} disabled={busy}>{t('common.cancel')}</button>
+            <button className="btn-secondary" onClick={closeForm} disabled={busy || !authed}>{t('common.cancel')}</button>
           </div>
         </div>
       )}
@@ -297,7 +297,7 @@ export default function CultivationPurposePage() {
                             <Pencil size={14} />{t('common.edit')}</button>
                           <button
                             className="btn-destructive btn-sm"
-                            onClick={() => handleDelete(rec)}
+                            hidden={!authed} onClick={() => handleDelete(rec)}
                             disabled={busy}
                           >
                             <Trash2 size={14} />{t('common.delete')}</button>

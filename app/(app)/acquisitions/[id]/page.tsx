@@ -12,6 +12,8 @@ import { isAuthenticated } from "@/lib/api/client";
 import type { Hankintatiedot, Taksoni, Lahettaja } from "@/lib/types";
 import ErrorMessage from "@/components/ui/ErrorMessage";
 import AcquisitionNav from "@/components/ui/AcquisitionNav";
+import SidebarDepartments from "@/components/SidebarDepartments";
+
 
 function Field({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === null || value === undefined || value === "") return null;
@@ -83,7 +85,7 @@ export default function AcquisitionDetailPage() {
 
               <Package size={22} color="var(--accent)" />
               <h1 className="text-2xl font-semibold">
-                {t('acquisitions.acquisitionNumberHeading', { id })}
+                {t('acquisitions.acquisitionNumberHeading', { id: acquisition.hankintanumero ?? id })}
               </h1>
             </div>
             <h2 className="text-sm mb-4">{taxon?.tieteellinen_nimi ?? `#${acquisition.taksonin_nro}`}</h2>
@@ -108,58 +110,53 @@ export default function AcquisitionDetailPage() {
 
       <AcquisitionNav acquisitionId={id} />
 
-      <div className="grid  grid-cols-1 md:grid-cols-2 gap-4 ">
-        <div className="card">
-          <h2 className="text-lg font-semibold mb-4">{t('acquisitions.identity')}</h2>
-          <dl style={{ margin: 0 }}>
-            <Field label={t('acquisitions.id')} value={acquisition.hankintaID} />
-            <Field label={t('acquisitions.acquisitionNumber')} value={acquisition.hankintanumero} />
-            <Field label={t('acquisitions.name')} value={acquisition.hankintanimi} />
-            <div className="form-row form-row--textarea" style={{ padding: "0.5rem 0", borderBottom: "1px solid var(--border)" }}>
-              <dt style={{ fontSize: "0.8125rem", color: "var(--muted)", fontWeight: 500 }}>{t('acquisitions.taxon')}</dt>
-              <dd style={{ fontSize: "0.875rem", margin: 0 }}>
-                <Link href={`/taxa/${acquisition.taksonin_nro}`} style={{ color: "var(--accent)", textDecoration: "none", fontStyle: "italic" }}>
-                  {taxon?.tieteellinen_nimi ?? `#${acquisition.taksonin_nro}`}
-                </Link>
-              </dd>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content (col-span-2) */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="card">
+            <h2 className="text-lg font-semibold mb-4">{t('acquisitions.identity')}</h2>
+            <dl style={{ margin: 0 }}>
+              <Field label={t('acquisitions.id')} value={acquisition.hankintaID} />
+              <Field label={t('acquisitions.acquisitionNumber')} value={acquisition.hankintanumero} />
+              <Field label={t('acquisitions.name')} value={acquisition.hankintanimi} />
+              <div className="form-row form-row--textarea" style={{ padding: "0.5rem 0", borderBottom: "1px solid var(--border)" }}>
+                <dt style={{ fontSize: "0.8125rem", color: "var(--muted)", fontWeight: 500 }}>{t('acquisitions.taxon')}</dt>
+                <dd style={{ fontSize: "0.875rem", margin: 0 }}>
+                  <Link href={`/taxa/${acquisition.taksonin_nro}`} style={{ color: "var(--accent)", textDecoration: "none", fontStyle: "italic" }}>
+                    {taxon?.tieteellinen_nimi ?? `#${acquisition.taksonin_nro}`}
+                  </Link>
+                </dd>
+              </div>
+              <div className="form-row form-row--textarea" style={{ padding: "0.5rem 0", borderBottom: "1px solid var(--border)" }}>
+                <dt style={{ fontSize: "0.8125rem", color: "var(--muted)", fontWeight: 500 }}>{t('acquisitions.supplier')}</dt>
+                <dd style={{ fontSize: "0.875rem", margin: 0 }}>
+                  <Link href={`/suppliers/${acquisition.lahettajanro}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
+                    {supplier ? (supplier.lahettajan_nimi ?? supplier.hakunimi ?? `#${acquisition.lahettajanro}`) : `#${acquisition.lahettajanro}`}
+                  </Link>
+                </dd>
+              </div>
+              <Field label="Family (Heimo)" value={acquisition.heimo} />
+            </dl>
+          </div>
+
+          {(acquisition.lisatiedot || acquisition.kasvin_huomautuksia || acquisition.hankintahistoria || acquisition.lisayshistoria) && (
+            <div className="card">
+              <h2 className="text-lg font-semibold mb-4">{t('acquisitions.notesAndHistory')}</h2>
+              <dl style={{ margin: 0 }}>
+                <Field label={t('acquisitions.additionalInfo')} value={acquisition.lisatiedot} />
+                <Field label={t('acquisitions.remarks')} value={acquisition.kasvin_huomautuksia} />
+                <Field label={t('acquisitions.history')} value={acquisition.hankintahistoria} />
+                <Field label={t('acquisitions.additionHistory')} value={acquisition.lisayshistoria} />
+              </dl>
             </div>
-            <div className="form-row form-row--textarea" style={{ padding: "0.5rem 0", borderBottom: "1px solid var(--border)" }}>
-              <dt style={{ fontSize: "0.8125rem", color: "var(--muted)", fontWeight: 500 }}>{t('acquisitions.supplier')}</dt>
-              <dd style={{ fontSize: "0.875rem", margin: 0 }}>
-                <Link href={`/suppliers/${acquisition.lahettajanro}`} style={{ color: "var(--accent)", textDecoration: "none" }}>
-                  {supplier ? (supplier.lahettajan_nimi ?? supplier.hakunimi ?? `#${acquisition.lahettajanro}`) : `#${acquisition.lahettajanro}`}
-                </Link>
-              </dd>
-            </div>
-            <Field label="Family (Heimo)" value={acquisition.heimo} />
-          </dl>
+          )}
         </div>
 
-        <div className="card">
-          <h2 className="text-lg font-semibold mb-4">{t('acquisitions.datesAndOrigin')}</h2>
-          <dl style={{ margin: 0 }}>
-            <Field label={t('acquisitions.arrivalDate')} value={acquisition.saapumispvm} />
-            <Field label={t('acquisitions.year')} value={acquisition.vuosiluku ?? acquisition.vuosi} />
-            <Field label={t('acquisitions.lastUpdated')} value={acquisition.lisaysPVM} />
-            <Field label={t('acquisitions.howReceived')} value={acquisition.millaisena_saatu} />
-            <Field label={t('acquisitions.specialCollection')} value={acquisition.erikoiskokoelma_oma_puutarha} />
-            <Field label={t('acquisitions.materialValue')} value={acquisition.materiaalin_arvo} />
-          </dl>
+        {/* Right Sidebar (col-span-1) */}
+        <div className="lg:col-span-1">
+          <SidebarDepartments hankintaID={id} />
         </div>
       </div>
-
-
-      {(acquisition.lisatiedot || acquisition.kasvin_huomautuksia || acquisition.hankintahistoria || acquisition.lisayshistoria) && (
-        <div className="card" style={{ marginTop: "1rem" }}>
-          <h2 className="text-lg font-semibold mb-4">{t('acquisitions.notesAndHistory')}</h2>
-          <dl style={{ margin: 0 }}>
-            <Field label={t('acquisitions.additionalInfo')} value={acquisition.lisatiedot} />
-            <Field label={t('acquisitions.remarks')} value={acquisition.kasvin_huomautuksia} />
-            <Field label={t('acquisitions.history')} value={acquisition.hankintahistoria} />
-            <Field label={t('acquisitions.additionHistory')} value={acquisition.lisayshistoria} />
-          </dl>
-        </div>
-      )}
     </div>
   );
 }

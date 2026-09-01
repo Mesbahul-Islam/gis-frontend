@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { isAuthenticated } from "@/lib/api/client";
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -32,6 +33,8 @@ const EMPTY_FORM: Omit<NaytetietojaCreate, "hankintaID"> = {
 };
 
 export default function SamplesPage() {
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => { setAuthed(isAuthenticated()); }, []);
   const { t } = useLanguage();
   const params = useParams();
   const id = parseInt(params.id as string, 10);
@@ -167,7 +170,7 @@ export default function SamplesPage() {
           <h1 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>{t('acquisitions.sampleInformation')}</h1>
         </div>
         <div className="page-header__actions">
-          <button className="btn-primary" onClick={openAdd} disabled={saving || formOpen}>
+          <button className="btn-primary" hidden={!authed} onClick={openAdd} disabled={saving || formOpen || !authed}>
             <Plus size={14} />{t('acquisitions.addSample')}</button>
         </div>
       </div>
@@ -290,7 +293,7 @@ export default function SamplesPage() {
               </div>
 
               <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-                <button type="submit" className="btn-primary" disabled={saving}>
+                <button type="submit" className="btn-primary" disabled={saving || !authed}>
                   {saving ? <><Loader2 size={14} className="animate-spin mr-2" />{t('common.saving')}</> : (editingId ? t('acquisitions.updateSample') : t('acquisitions.addSample'))}
                 </button>
               </div>
@@ -329,10 +332,10 @@ export default function SamplesPage() {
                        </div>
                      </div>
                      <div style={{ display: "flex", gap: "0.25rem" }}>
-                       <button type="button" onClick={() => handleEdit(sample)} className="btn-secondary" style={{ padding: "0.25rem" }} title={t('common.edit')}>
+                       <button type="button" hidden={!authed} onClick={() => handleEdit(sample)} className="btn-secondary" style={{ padding: "0.25rem" }} title={t('common.edit')}>
                          <Edit2 size={14} />
                        </button>
-                       <button type="button" onClick={() => handleDelete(sample.naytteen_nro)} className="btn-destructive" style={{ padding: "0.25rem" }} title={t('common.delete')}>
+                       <button type="button" hidden={!authed} onClick={() => handleDelete(sample.naytteen_nro)} className="btn-destructive" style={{ padding: "0.25rem" }} title={t('common.delete')}>
                          <Trash2 size={14} />
                        </button>
                      </div>

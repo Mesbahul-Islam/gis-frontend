@@ -175,6 +175,10 @@ export async function getListaOsasto(): Promise<ListaOsasto[]> {
   return data.items.filter(item => item.NIMI && item.NIMI.trim());
 }
 
+export async function getSijoituspaikka(sijoituspaikan_nro: number): Promise<Sijoituspaikka> {
+  return apiFetch<Sijoituspaikka>(`/sijoituspaikka/${sijoituspaikan_nro}`);
+}
+
 export async function getSijoituspaikatByOsastoNumero(osaston_numero: number): Promise<Sijoituspaikka[]> {
   const data = await apiFetch<{ items: Sijoituspaikka[]; total: number }>(
     `/sijoituspaikka/?osaston_numero=${osaston_numero}&page_size=100`

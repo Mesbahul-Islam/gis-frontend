@@ -6,9 +6,10 @@ interface Props {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  maxWidth?: string;
 }
 
-export default function Modal({ title, onClose, children }: Props) {
+export default function Modal({ title, onClose, children, maxWidth = "600px" }: Props) {
   return (
     <>
       <div
@@ -27,7 +28,7 @@ export default function Modal({ title, onClose, children }: Props) {
           zIndex: 51,
           backgroundColor: "var(--surface)",
           border: "1px solid var(--border)",
-          width: "min(600px, 90vw)",
+          width: `min(${maxWidth}, 90vw)`,
           maxHeight: "90vh",
           display: "flex",
           flexDirection: "column",

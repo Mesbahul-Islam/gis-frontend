@@ -1,4 +1,6 @@
 "use client";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
+
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,6 +11,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import SupplierForm from "@/components/ui/SupplierForm";
 
 export default function NewSupplierPage() {
+  useAuthGuard();
   const router = useRouter();
   const { t } = useLanguage();
 

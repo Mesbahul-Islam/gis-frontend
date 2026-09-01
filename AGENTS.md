@@ -1,26 +1,30 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# Botanical Garden Management System (gis-frontend) - Agent Guidelines
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+## 1. Project Context & Architecture
+`gis-frontend` is a Next.js 16 (App Router) web application designed for managing botanical garden data (taxa, plant acquisitions, garden section placements, seed suppliers, inspections, and conservation reports).
+- **Frontend Stack**: Next.js 16.2, React 19, TypeScript, Tailwind CSS v4, Lucide React, Fuse.js (search), Recharts (data visualization).
+- **Backend Architecture**: FastAPI REST API (`puutarhakanta-api.onrender.com`), routed through Next.js proxy route `/api/proxy/[...path]`.
+- **Authentication**: JWT authentication stored in `localStorage` under `garden_token`. Header `Authorization: Bearer <token>` is required for protected endpoints.
+- **Localization**: Dual-language support (`en` and `fi`) managed via `@/contexts/LanguageContext` and dictionaries in `@/locales/`.
 
-<!-- BEGIN:application-design-rules -->
-# Application Design & Structure Guidelines
+## 2. Layout & Styling System
+The application relies on custom CSS design tokens and utility classes defined in `app/globals.css`. **Prefer using these established utility classes over inline styles or raw Tailwind classes** to ensure UI consistency:
+- **Buttons**: Use `.btn-primary`, `.btn-secondary`, `.btn-destructive`, `.btn-sm`, or `.btn-icon`.
+- **Containers**: Wrap content areas in `.card` and page containers in `.page-wrapper`.
+- **Headers**: Page titles and actions must use `.page-header`, `.page-header__title`, and `.page-header__actions`.
+- **Grid Layouts**: Avoid hardcoding static inline `gridTemplateColumns`. `globals.css` enforces `[style*="grid-template-columns"]` override to `1fr` on mobile viewports (`<= 768px`) to preserve responsiveness.
+- **Tables**: Wrap data tables inside `.table-scroll` for overflow handling.
 
-## Layout and Styling
-1. **Globals CSS Framework:** The app relies heavily on custom CSS utility classes defined in `app/globals.css`. Prefer using these over bare Tailwind where applicable to maintain consistency:
-   - `.btn-primary`, `.btn-secondary`, `.btn-destructive`, `.btn-icon` for buttons.
-   - `.card` for container areas.
-   - `.page-header` and `.page-header__title` for top-level page headers.
-2. **Responsive Grids:** Avoid hardcoding inline grid styles (e.g., `style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}`). If used, be aware that `globals.css` overrides `[style*="grid-template-columns"]` to force `1fr` on mobile view (`max-width: 768px`) to prevent broken layouts.
-3. **Data Display Pattern:** Sub-pages (like Properties, Cultivation, Global Dist) should display their data in a read-only format directly on the page, using a `<dl>` (description list) inside a `.card` for one-to-one records, or a mapped list of cards for one-to-many records.
-4. **Forms and Modals:** Forms for Adding and Editing data should NOT be fully inline on the page unless absolutely necessary. Instead, use the `@/components/ui/Modal` component to encapsulate the form, triggered by an "Add" or "Edit" button in the page header. 
+## 3. Component & Data Display Conventions
+- **Read-Only Data Display**: Use `<dl>` (description lists) styled inside `.card` containers for single entity details, or mapped card grids / tables for one-to-many child records (e.g., cultivation notes, habitats, synonyms).
+- **Forms & Data Entry**: Forms for adding or editing data MUST NOT be fully inline on detail pages unless specified. Always encapsulate forms inside the `@/components/ui/Modal` component, triggered by an "Add" or "Edit" button in the page header or section actions.
+- **Date Inputs**: Standardize all date selections across the UI using `<input type="date" />`.
+    - **Dropdowns & Searches**: Use `@/components/ui/SearchableSelect` or `@/components/ui/AutocompleteSearch` for foreign key lookups (e.g., selecting taxa, suppliers, or references).
+## 4. API & Backend Interaction Rules
+- **API Client**: Always use the centralized `apiFetch` helper in `@/lib/api/client.ts` for network requests.
+- **Creation Payload Primary Keys (422 Errors)**: The FastAPI backend strictly validates Pydantic models. When sending POST payloads to create new records (e.g. `naytteen_nro`, `hankintaID`, `synonyymin_nro`), primary key fields must be passed as `0` instead of `null` or `undefined` to avoid `422 Unprocessable Entity` errors.
+- **Missing HTTP Methods (405 Errors)**: If an API request returns `405 Method Not Allowed`, verify that the FastAPI route file has the requisite `@router.post`, `@router.put`, or `@router.delete` endpoints registered.
 
-## API & Backend Caveats
-1. **Validation Errors (422):** The FastAPI backend relies on Pydantic models. Sometimes primary keys for newly created items (e.g. `naytteen_nro` for samples) are strictly typed as `int`. You MUST pass `0` in the payload for creation instead of omitting it or passing `null`, otherwise the backend returns a `422 Unprocessable Entity` error.
-2. **Method Not Allowed (405):** Some backend endpoint files (e.g. `kasvin_kayttotarkoitus.py`) might have originally been written as read-only. If a frontend form fails with a `405 Method Not Allowed`, ensure the backend explicitly has `@router.post`, `@router.put`, and `@router.delete` endpoints defined.
-
-## Best Practices
-- Every date field across the app should be implemented using a standard `<input type="date" />`.
-- All default application text must be in English. Finnish versions will be added later if needed.
-<!-- END:application-design-rules -->
+## 5. Localization & Language Best Practices
+- Keep default fallback text in English.
+- Use `useLanguage()` from `@/contexts/LanguageContext` to retrieve active translations. Add missing UI string keys to both `@/locales/en_*.ts` and `@/locales/fi_*.ts`.

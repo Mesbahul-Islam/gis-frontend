@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { isAuthenticated } from "@/lib/api/client";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -26,6 +27,8 @@ const EMPTY_FORM: Omit<KasvatustietojaCreate, "hankintaID" | "lisatietojen_nro_k
 };
 
 export default function SeedSituationPage() {
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => { setAuthed(isAuthenticated()); }, []);
   const { t } = useLanguage();
   const params = useParams();
   const id = Number(params.id);
@@ -204,7 +207,7 @@ export default function SeedSituationPage() {
 
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1.5rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <button type="submit" className="btn-primary" disabled={saving}>
+          <button type="submit" className="btn-primary" disabled={saving || !authed}>
             {saving ? <><Loader2 size={14} className="animate-spin" />{t('common.saving')}</> : (existing ? t('common.update') : t('common.create'))}
           </button>
           <Link href={`/acquisitions/${id}`} className="btn-secondary">{t('common.return')}</Link>

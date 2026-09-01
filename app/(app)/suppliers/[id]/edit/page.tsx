@@ -1,4 +1,6 @@
 "use client";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
+
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -11,6 +13,7 @@ import ErrorMessage from "@/components/ui/ErrorMessage";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function EditSupplierPage() {
+  useAuthGuard();
   const params = useParams();
   const router = useRouter();
   const { t } = useLanguage();

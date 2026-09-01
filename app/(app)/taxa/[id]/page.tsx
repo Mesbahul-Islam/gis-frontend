@@ -193,7 +193,7 @@ export default function TaxonDetailPage() {
                     >
                       <td>
                         <Link href={`/acquisitions/${a.hankintaID}`} onClick={(e) => e.stopPropagation()} style={{ color: "var(--accent)", textDecoration: "none" }}>
-                          #{a.hankintaID}
+                          {a.hankintanumero || "—"}
                         </Link>
                       </td>
                       <td>{a.hankintanimi ?? "—"}</td>

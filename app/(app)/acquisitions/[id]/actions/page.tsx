@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { isAuthenticated } from "@/lib/api/client";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -24,6 +25,8 @@ const EMPTY_FORM: Omit<ToimenpideCreate, "hankintaID"> = {
 };
 
 export default function ActionsPage() {
+  const [authed, setAuthed] = useState(false);
+  useEffect(() => { setAuthed(isAuthenticated()); }, []);
   const { t } = useLanguage();
   const params = useParams();
   const id = Number(params.id);
@@ -141,7 +144,7 @@ export default function ActionsPage() {
           <h1 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>{t('acquisitions.actionLog')}</h1>
         </div>
         <div className="page-header__actions">
-          <button className="btn-primary" onClick={openAdd} disabled={saving || formOpen}>
+          <button className="btn-primary" hidden={!authed} onClick={openAdd} disabled={saving || formOpen || !authed}>
             <Plus size={14} />{t('acquisitions.addAction')}</button>
         </div>
       </div>
@@ -195,10 +198,10 @@ export default function ActionsPage() {
             </div>
 
             <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-              <button type="submit" className="btn-primary" disabled={saving}>
+              <button type="submit" className="btn-primary" disabled={saving || !authed}>
                 {saving ? <><Loader2 size={14} className="animate-spin" />{t('common.saving')}</> : (editingId ? t('acquisitions.updateAction') : t('acquisitions.addAction'))}
               </button>
-              <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving}>{t('common.cancel')}</button>
+              <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving || !authed}>{t('common.cancel')}</button>
             </div>
           </form>
         )}
@@ -210,7 +213,7 @@ export default function ActionsPage() {
             <p style={{ color: "var(--muted)", fontSize: "0.875rem" }}>{t('acquisitions.noActions')}</p>
           ) : (
             <div style={{ borderRadius: "0.75rem", overflow: "hidden", border: "1px solid var(--border)" }}>
-              <div style={{ overflowX: "auto" }}>
+              <div className="table-scroll">
               <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: "0.875rem" }}>
                 <thead>
                   <tr>
@@ -226,10 +229,10 @@ export default function ActionsPage() {
                       <td style={{ padding: "0.5rem", verticalAlign: "top", whiteSpace: "pre-wrap" }}>{action.toimenpide}</td>
                       <td style={{ padding: "0.5rem", verticalAlign: "top" }}>
                         <div style={{ display: "flex", gap: "0.25rem" }}>
-                          <button type="button" onClick={() => handleEdit(action)} className="btn-secondary" style={{ padding: "0.25rem" }} title={t('common.edit')}>
+                          <button type="button" hidden={!authed} onClick={() => handleEdit(action)} className="btn-secondary" style={{ padding: "0.25rem" }} title={t('common.edit')}>
                             <Edit2 size={14} />
                           </button>
-                          <button type="button" onClick={() => handleDelete(action.toimenpide_nro)} className="btn-destructive" style={{ padding: "0.25rem" }} title={t('common.delete')}>
+                          <button type="button" hidden={!authed} onClick={() => handleDelete(action.toimenpide_nro)} className="btn-destructive" style={{ padding: "0.25rem" }} title={t('common.delete')}>
                             <Trash2 size={14} />
                           </button>
                         </div>
