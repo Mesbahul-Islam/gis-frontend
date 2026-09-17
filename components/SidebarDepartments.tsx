@@ -239,10 +239,8 @@ function DepartmentItem({
   statusOptions: ListaStatus[];
 }) {
   const { id } = useParams();
-  const [expanded, setExpanded] = useState(false);
   const [placements, setPlacements] = useState<Sijoituspaikka[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -259,19 +257,19 @@ function DepartmentItem({
     kasvin_huomautuksia: ""
   });
 
-  const toggle = () => {
-    if (!expanded && !loaded) {
-      setLoading(true);
-      getSijoituspaikatByOsastoNumero(dept.osaston_numero)
-        .then(data => {
-          setPlacements(data);
-          setLoaded(true);
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
-    }
-    setExpanded(!expanded);
-  };
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    getSijoituspaikatByOsastoNumero(dept.osaston_numero)
+      .then(data => {
+        if (mounted) setPlacements(data);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => { mounted = false; };
+  }, [dept.osaston_numero]);
 
   async function handleSaveDept() {
     setBusy(true);
@@ -358,15 +356,9 @@ function DepartmentItem({
   }
 
   return (
-    <div className="border-b last:border-0 group/dept">
-      <div className="flex items-center justify-between p-3 hover:bg-gray-50 transition-colors">
-        <button 
-          onClick={toggle}
-          className="flex-1 flex items-center text-left"
-        >
-          <div className="mr-3 text-gray-400">
-            {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          </div>
+    <div className="border rounded-md mb-4 bg-white shadow-sm group/dept overflow-hidden">
+      <div className="flex items-center justify-between p-3 bg-gray-50 border-b">
+        <div className="flex-1 flex items-center text-left">
           <div>
             <div className="font-semibold text-sm text-gray-900">{dept.osaston_nimi || `Dept #${dept.osaston_numero}`}</div>
             <div className="text-xs text-muted-foreground flex gap-2 items-center">
@@ -374,7 +366,7 @@ function DepartmentItem({
               <span className="truncate max-w-[150px]">{dept.kasvin_huomautuksia}</span>
             </div>
           </div>
-        </button>
+        </div>
 
         {authed && (
           <div className="flex gap-1 opacity-0 group-hover/dept:opacity-100 transition-opacity ml-2">
@@ -388,76 +380,74 @@ function DepartmentItem({
         )}
       </div>
 
-      {expanded && (
-        <div className="p-3 bg-gray-50/80 border-t border-gray-100 shadow-inner">
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Placements</span>
-            {authed && !addingPlacement && (
-              <button onClick={() => setAddingPlacement(true)} className="btn-secondary btn-sm">
-                <Plus size={12} /> Add
-              </button>
-            )}
-          </div>
-
-          {addingPlacement && (
-            <div className="mb-4 p-3 bg-white border border-blue-200 rounded shadow-sm text-sm space-y-2">
-              <div className="font-semibold text-blue-800 mb-2">New Placement</div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Name</label>
-                <input type="text" className="w-full p-1.5 border rounded text-xs" value={pForm.sijoituspaikan_nimi} onChange={e => setPForm({...pForm, sijoituspaikan_nimi: e.target.value})} placeholder="e.g. Bed 1" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Date</label>
-                  <input type="date" className="w-full p-1.5 border rounded text-xs" value={pForm.sijoituspvm} onChange={e => setPForm({...pForm, sijoituspvm: e.target.value})} />
-                </div>
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Status</label>
-                  <select className="w-full p-1.5 border rounded text-xs" value={pForm.kasvin_status} onChange={e => setPForm({...pForm, kasvin_status: e.target.value})}>
-                    <option value="">--</option>
-                    {statusOptions.map(o => <option key={o.NIMI} value={o.NIMI || ""}>{o.NIMI}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Remarks</label>
-                <input type="text" className="w-full p-1.5 border rounded text-xs" value={pForm.kasvin_huomautuksia} onChange={e => setPForm({...pForm, kasvin_huomautuksia: e.target.value})} />
-              </div>
-              <div className="flex gap-2 pt-2">
-                <button className="btn-primary btn-sm flex-1 justify-center" onClick={handleSavePlacement} disabled={busy}>
-                  {busy ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Save
-                </button>
-                <button className="btn-secondary btn-sm flex-1 justify-center" onClick={() => setAddingPlacement(false)} disabled={busy}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground py-4">
-              <Loader2 size={16} className="animate-spin text-blue-500" /> Loading placements...
-            </div>
-          ) : placements.length === 0 && !addingPlacement ? (
-            <div className="text-sm text-muted-foreground italic py-4 text-center bg-white rounded border border-dashed border-gray-300">
-              No placements found in this department
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {placements.map(p => (
-                <PlacementItem 
-                  key={p.sijoituspaikan_nro} 
-                  placement={p} 
-                  authed={authed}
-                  onUpdated={(updated) => setPlacements(placements.map(x => x.sijoituspaikan_nro === updated.sijoituspaikan_nro ? updated : x))}
-                  onDeleted={(id) => setPlacements(placements.filter(x => x.sijoituspaikan_nro !== id))}
-                  statusOptions={statusOptions}
-                />
-              ))}
-            </div>
+      <div className="p-3">
+        <div className="flex justify-between items-center mb-3">
+          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Placements</span>
+          {authed && !addingPlacement && (
+            <button onClick={() => setAddingPlacement(true)} className="btn-secondary btn-sm">
+              <Plus size={12} /> Add
+            </button>
           )}
         </div>
-      )}
+
+        {addingPlacement && (
+          <div className="mb-4 p-3 bg-white border border-blue-200 rounded shadow-sm text-sm space-y-2">
+            <div className="font-semibold text-blue-800 mb-2">New Placement</div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Name</label>
+              <input type="text" className="w-full p-1.5 border rounded text-xs" value={pForm.sijoituspaikan_nimi} onChange={e => setPForm({...pForm, sijoituspaikan_nimi: e.target.value})} placeholder="e.g. Bed 1" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Date</label>
+                <input type="date" className="w-full p-1.5 border rounded text-xs" value={pForm.sijoituspvm} onChange={e => setPForm({...pForm, sijoituspvm: e.target.value})} />
+              </div>
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Status</label>
+                <select className="w-full p-1.5 border rounded text-xs" value={pForm.kasvin_status} onChange={e => setPForm({...pForm, kasvin_status: e.target.value})}>
+                  <option value="">--</option>
+                  {statusOptions.map(o => <option key={o.NIMI} value={o.NIMI || ""}>{o.NIMI}</option>)}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Remarks</label>
+              <input type="text" className="w-full p-1.5 border rounded text-xs" value={pForm.kasvin_huomautuksia} onChange={e => setPForm({...pForm, kasvin_huomautuksia: e.target.value})} />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button className="btn-primary btn-sm flex-1 justify-center" onClick={handleSavePlacement} disabled={busy}>
+                {busy ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Save
+              </button>
+              <button className="btn-secondary btn-sm flex-1 justify-center" onClick={() => setAddingPlacement(false)} disabled={busy}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground py-4">
+            <Loader2 size={16} className="animate-spin text-blue-500" /> Loading placements...
+          </div>
+        ) : placements.length === 0 && !addingPlacement ? (
+          <div className="text-sm text-muted-foreground italic py-4 text-center bg-white rounded border border-dashed border-gray-300">
+            No placements found in this department
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {placements.map(p => (
+              <PlacementItem 
+                key={p.sijoituspaikan_nro} 
+                placement={p} 
+                authed={authed}
+                onUpdated={(updated) => setPlacements(placements.map(x => x.sijoituspaikan_nro === updated.sijoituspaikan_nro ? updated : x))}
+                onDeleted={(id) => setPlacements(placements.filter(x => x.sijoituspaikan_nro !== id))}
+                statusOptions={statusOptions}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -569,7 +559,7 @@ export default function SidebarDepartments({ hankintaID }: { hankintaID: number 
             <div className="text-xs text-gray-500 max-w-[200px]">There are no active departments for this acquisition yet.</div>
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="p-4">
             {departments.map(dept => (
               <DepartmentItem 
                 key={dept.osaston_numero} 

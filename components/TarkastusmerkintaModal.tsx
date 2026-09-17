@@ -271,8 +271,8 @@ export default function TarkastusmerkintaModal({ sijoituspaikan_nro, placementNa
               <p className="text-xs text-muted-foreground text-center py-4 italic">No entries yet.</p>
             ) : (
               <ul className="space-y-1">
-                {inspections.map((ins) => (
-                  <li key={ins.tarkastusnro}>
+                {inspections.map((ins, index) => (
+                  <li key={`${ins.tarkastusnro}-${index}`}>
                     <button
                       className={`w-full text-left p-2 text-xs rounded transition-colors ${
                         selectedId === ins.tarkastusnro

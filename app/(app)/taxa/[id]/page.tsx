@@ -24,6 +24,16 @@ function Field({ label, value }: { label: string; value: React.ReactNode | strin
   );
 }
 
+
+function parseReference(val: string | null | undefined) {
+  if (!val) return null;
+  const num = parseInt(val, 10);
+  if (!isNaN(num) && num > 0 && num.toString() === val.trim()) {
+    return <ReferenceBadge id={num} />;
+  }
+  return val;
+}
+
 export default function TaxonDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -128,8 +138,8 @@ export default function TaxonDetailPage() {
           <Field label={t('taxa.genusAuthor')} value={taxon.suvun_auktori} />
           <Field label={t('taxa.species')} value={taxon.laji} />
           <Field label={t('taxa.speciesAuthor')} value={taxon.lajin_auktori} />
-          <Field label={t('taxa.speciesReference')} value={taxon.lajin_viite} />
-          <Field label={t('taxa.speciesReference2')} value={taxon.lajin_viite2} />
+          <Field label={t('taxa.speciesReference')} value={parseReference(taxon.lajin_viite)} />
+          <Field label={t('taxa.speciesReference2')} value={parseReference(taxon.lajin_viite2)} />
           <Field label={t('taxa.subLevel1')} value={taxon.alataso_1} />
           <Field label={t('taxa.subLevel1Author')} value={taxon.alatason_1_auktori} />
           <Field label={t('taxa.subLevel1Reference')} value={taxon.alatason_1_viite ? <ReferenceBadge id={taxon.alatason_1_viite} /> : null} />
@@ -144,9 +154,9 @@ export default function TaxonDetailPage() {
           <Field label={t('taxa.subLevel4Reference')} value={taxon.alatason_4_viite ? <ReferenceBadge id={taxon.alatason_4_viite} /> : null} />
           <Field label={t('taxa.hybridInformation')} value={taxon.risteymatiedot} />
           <Field label={t('taxa.hybridInformationAuthor')} value={taxon.risteymatietojen_auktori} />
-          <Field label={t('taxa.hybridInformationReference')} value={taxon.risteymaviite} />
+          <Field label={t('taxa.hybridInformationReference')} value={parseReference(taxon.risteymaviite)} />
           <Field label={t('taxa.otherInformation')} value={taxon.muita_tietoja} />
-          <Field label={t('taxa.generalReference')} value={taxon.yleis_viite} />
+          <Field label={t('taxa.generalReference')} value={parseReference(taxon.yleis_viite)} />
           <Field label={t('taxa.reference')} value={taxon.viitenro ? <ReferenceBadge id={taxon.viitenro} /> : null} />
           <Field label={t('taxa.infoCheckedFromPUT')} value={taxon.puttia} />
           <Field label={t('taxa.lastUpdated')} value={taxon.viimeinen_paivityspvm} />

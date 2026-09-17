@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import DepartmentCard from "./DepartmentCard";
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -86,15 +87,9 @@ export default function DepartmentPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
   // Detail modal state
-  const [detailRec, setDetailRec] = useState<Osastopaikka | null>(null);
-  const [detailPlacements, setDetailPlacements] = useState<Sijoituspaikka[]>([]);
-  const [detailLoading, setDetailLoading] = useState(false);
-
+      
   // Placement form state
-  const [placementFormOpen, setPlacementFormOpen] = useState(false);
-  const [placementEditing, setPlacementEditing] = useState<Sijoituspaikka | null>(null);
-  const [placementForm, setPlacementForm] = useState<PlacementFormState>(EMPTY_PLACEMENT_FORM);
-
+      
   function showToast(msg: string, ok: boolean) {
     setToast({ msg, ok });
     setTimeout(() => setToast(null), 3500);
@@ -131,18 +126,7 @@ export default function DepartmentPage() {
     load();
   }, [load]);
 
-  useEffect(() => {
-    if (detailRec) {
-      setDetailLoading(true);
-      getSijoituspaikatByOsastoNumero(detailRec.osaston_numero)
-        .then(setDetailPlacements)
-        .catch(console.error)
-        .finally(() => setDetailLoading(false));
-    } else {
-      setDetailPlacements([]);
-    }
-  }, [detailRec]);
-
+  
   function openAdd() {
     setEditing(null);
     setForm(EMPTY_FORM);
@@ -219,85 +203,7 @@ export default function DepartmentPage() {
     }
   }
 
-  // --- Placement Form Handlers ---
-  function openAddPlacement() {
-    setPlacementEditing(null);
-    setPlacementForm(EMPTY_PLACEMENT_FORM);
-    setPlacementFormOpen(true);
-  }
-
-  function openEditPlacement(rec: Sijoituspaikka) {
-    setPlacementEditing(rec);
-    setPlacementForm({
-      sijoituspvm: rec.sijoituspvm ? rec.sijoituspvm.substring(0, 10) : "",
-      sijoituspaikan_nimi: rec.sijoituspaikan_nimi ?? "",
-      kasvin_status: rec.kasvin_status ?? "",
-      sijoituspaikan_koordinaatit: rec.sijoituspaikan_koordinaatit ?? "",
-      kasvin_huomautuksia: rec.kasvin_huomautuksia ?? "",
-    });
-    setPlacementFormOpen(true);
-  }
-
-  function closePlacementForm() {
-    setPlacementFormOpen(false);
-    setPlacementEditing(null);
-    setPlacementForm(EMPTY_PLACEMENT_FORM);
-  }
-
-  async function handleSavePlacement() {
-    if (!detailRec) return;
-    setBusy(true);
-
-    try {
-      if (placementEditing) {
-        const updated = await updateSijoituspaikka(placementEditing.sijoituspaikan_nro, {
-          osaston_numero: detailRec.osaston_numero,
-          sijoituspvm: placementForm.sijoituspvm || null,
-          sijoituspaikan_nimi: placementForm.sijoituspaikan_nimi || null,
-          kasvin_status: placementForm.kasvin_status || null,
-          sijoituspaikan_koordinaatit: placementForm.sijoituspaikan_koordinaatit || null,
-          kasvin_huomautuksia: placementForm.kasvin_huomautuksia || null,
-          ruutu: placementEditing.ruutu,
-          sijoituspaikka_vanhat_tiedot: placementEditing.sijoituspaikka_vanhat_tiedot,
-        });
-        setDetailPlacements((r) => r.map((rec) => rec.sijoituspaikan_nro === updated.sijoituspaikan_nro ? updated : rec));
-        showToast(t('acquisitions.placementUpdated'), true);
-      } else {
-        const created = await createSijoituspaikka({
-          osaston_numero: detailRec.osaston_numero,
-          sijoituspvm: placementForm.sijoituspvm || null,
-          sijoituspaikan_nimi: placementForm.sijoituspaikan_nimi || null,
-          kasvin_status: placementForm.kasvin_status || null,
-          sijoituspaikan_koordinaatit: placementForm.sijoituspaikan_koordinaatit || null,
-          kasvin_huomautuksia: placementForm.kasvin_huomautuksia || null,
-          ruutu: null,
-          sijoituspaikka_vanhat_tiedot: null,
-        });
-        setDetailPlacements((r) => [...r, created]);
-        showToast(t('acquisitions.placementAdded'), true);
-      }
-      closePlacementForm();
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : t('common.saveFailed'), false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDeletePlacement(rec: Sijoituspaikka) {
-    if (!confirm(`${t('acquisitions.deletePlacementConfirm', { placement: rec.sijoituspaikan_nimi ?? "" })}`)) return;
-    setBusy(true);
-    try {
-      await deleteSijoituspaikka(rec.sijoituspaikan_nro);
-      setDetailPlacements((r) => r.filter((x) => x.sijoituspaikan_nro !== rec.sijoituspaikan_nro));
-      showToast(t('acquisitions.placementDeleted'), true);
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Delete failed", false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  
   if (loading) {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "2rem", color: "var(--muted)" }}>
@@ -412,208 +318,26 @@ export default function DepartmentPage() {
         </div>
       )}
 
-      {/* Records table */}
-      <div style={{ borderRadius: "0.75rem", overflow: "hidden", border: "1px solid var(--border)" }}>
-        <div className="table-scroll overflow-x-auto">
-          <table style={{ borderCollapse: "separate", borderSpacing: 0 }}>
-            <thead>
-              <tr>
-                <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t('acquisitions.department')}</th>
-                <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t('acquisitions.remarks')}</th>
-                <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none", width: "140px" }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {records.length === 0 ? (
-                <tr>
-                  <td colSpan={3} style={{ color: "var(--muted)", textAlign: "center", padding: "2rem 0.75rem" }}>{t('acquisitions.noDepartments')}</td>
-                </tr>
-              ) : (
-                records.map((rec) => (
-                  <tr key={rec.osaston_numero}>
-                    <td style={{ fontWeight: 500 }}>{rec.osaston_nimi ?? "—"}</td>
-                    <td style={{ color: "var(--muted)" }}>{rec.kasvin_huomautuksia ?? "—"}</td>
-                    <td>
-                      <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", alignItems: "center" }}>
-                        <button
-                          className="btn-secondary btn-sm"
-                          onClick={() => setDetailRec(rec)}
-                        >
-                          <MapPin size={14} />{t('acquisitions.viewDetails')}</button>
-                        {authed && (
-                          <>
-                            <button
-                              className="btn-secondary btn-sm"
-                              onClick={() => openEdit(rec)}
-                              disabled={busy}
-                            >
-                              <Pencil size={14} />{t('common.edit')}</button>
-                            <button
-                              className="btn-destructive btn-sm"
-                              hidden={!authed} onClick={() => handleDelete(rec)}
-                              disabled={busy}
-                            >
-                              <Trash2 size={14} />{t('common.delete')}</button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Detail modal */}
-      {detailRec && (
-        <Modal title={t('acquisitions.departmentDetails')} onClose={() => setDetailRec(null)}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-            <dl style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem 1.5rem", margin: 0 }}>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <dt style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.25rem" }}>{t('acquisitions.department')}</dt>
-                <dd style={{ margin: 0, fontSize: "0.875rem" }}>{detailRec.osaston_nimi ?? "—"} {detailRec.osaston_koodi ? `(${detailRec.osaston_koodi})` : ""}</dd>
-              </div>
-            </dl>
-
-            {detailLoading ? (
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--muted)", padding: "1rem 0" }}>
-                <Loader2 size={16} className="animate-spin" />{t('acquisitions.loadingPlacements')}</div>
-            ) : placementFormOpen ? (
-              <div className="card" style={{ marginTop: "1rem", borderLeft: "3px solid var(--accent)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-                  <h3 style={{ margin: 0, fontSize: "0.9375rem", fontWeight: 600 }}>
-                    {placementEditing ? t('acquisitions.editPlacement') : t('acquisitions.addPlacement')}
-                  </h3>
-                  <button className="btn-icon" onClick={closePlacementForm} title={t('common.cancel')}>
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1rem" }}>
-                  <div className="detail-grid">
-                    <div>
-                      <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.25rem" }}>
-                        Placement Date (Sijoituspäivä)
-                      </label>
-                      <input
-                        type="date"
-                        value={placementForm.sijoituspvm}
-                        onChange={(e) => setPlacementForm((f) => ({ ...f, sijoituspvm: e.target.value }))}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.25rem" }}>
-                        Placement Name (Sijoituspaikan nimi)
-                      </label>
-                      <input
-                        type="text"
-                        value={placementForm.sijoituspaikan_nimi}
-                        onChange={(e) => setPlacementForm((f) => ({ ...f, sijoituspaikan_nimi: e.target.value }))}
-                      />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.25rem" }}>
-                        Plant Status (Kasvin status)
-                      </label>
-                      <select
-                        value={placementForm.kasvin_status}
-                        onChange={(e) => setPlacementForm((f) => ({ ...f, kasvin_status: e.target.value }))}
-                      >
-                        <option value=""></option>
-                        {statusOptions.map((o) => (
-                          <option key={`status-${o.ID}`} value={o.NIMI ?? ""}>{o.NIMI}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.25rem" }}>
-                        Coordinates (Koordinaatit)
-                      </label>
-                      <input
-                        type="text"
-                        value={placementForm.sijoituspaikan_koordinaatit}
-                        onChange={(e) => setPlacementForm((f) => ({ ...f, sijoituspaikan_koordinaatit: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.25rem" }}>
-                      Plant Notes at Placement (Kasvin huomioita sijoituspaikassa)
-                    </label>
-                    <textarea
-                      value={placementForm.kasvin_huomautuksia}
-                      onChange={(e) => setPlacementForm((f) => ({ ...f, kasvin_huomautuksia: e.target.value }))}
-                      rows={3}
-                      style={{ width: "100%", resize: "vertical" }}
-                    />
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
-                  <button className="btn-primary" onClick={handleSavePlacement} disabled={busy || !authed}>
-                    {busy ? <Loader2 size={13} className="animate-spin" /> : null}
-                    {placementEditing ? t('common.update') : t('common.save')}
-                  </button>
-                  <button className="btn-secondary" onClick={closePlacementForm} disabled={busy || !authed}>{t('common.cancel')}</button>
-                </div>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)", paddingBottom: "0.5rem" }}>
-                  <h3 style={{ margin: 0, fontSize: "0.875rem", fontWeight: 600 }}>{t('acquisitions.placements')}</h3>
-                  {authed && (
-                    <button className="btn-primary btn-sm" hidden={!authed} onClick={openAddPlacement} disabled={busy || !authed}>
-                      <Plus size={14} />{t('acquisitions.addPlacement')}</button>
-                  )}
-                </div>
-                {detailPlacements.length > 0 ? (
-                  detailPlacements.map((p) => (
-                    <div key={p.sijoituspaikan_nro} style={{ backgroundColor: "var(--background)", borderRadius: "0.5rem", overflow: "hidden" }}>
-                      <dl style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem 1.5rem", margin: 0, padding: "1rem" }}>
-                        <div>
-                          <dt style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.25rem" }}>{t('acquisitions.placementDate')}</dt>
-                          <dd style={{ margin: 0, fontSize: "0.875rem" }}>{p.sijoituspvm ? new Date(p.sijoituspvm).toLocaleDateString() : "—"}</dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.25rem" }}>{t('acquisitions.placementName')}</dt>
-                          <dd style={{ margin: 0, fontSize: "0.875rem", fontWeight: 500 }}>{p.sijoituspaikan_nimi ?? "—"}</dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.25rem" }}>{t('acquisitions.plantStatus')}</dt>
-                          <dd style={{ margin: 0, fontSize: "0.875rem" }}>{p.kasvin_status ?? detailRec.kasvin_status ?? "—"}</dd>
-                        </div>
-                        <div>
-                          <dt style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.25rem" }}>{t('acquisitions.coords')}</dt>
-                          <dd style={{ margin: 0, fontSize: "0.875rem" }}>{p.sijoituspaikan_koordinaatit ?? "—"}</dd>
-                        </div>
-                        <div style={{ gridColumn: "1 / -1" }}>
-                          <dt style={{ fontSize: "0.75rem", color: "var(--muted)", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.25rem" }}>{t('acquisitions.plantNotes')}</dt>
-                          <dd style={{ margin: 0, fontSize: "0.875rem", whiteSpace: "pre-wrap" }}>{p.kasvin_huomautuksia ?? "—"}</dd>
-                        </div>
-                      </dl>
-                      {authed && (
-                        <div style={{ display: "flex", gap: "0.5rem", padding: "0.75rem 1rem", borderTop: "1px solid var(--border)", backgroundColor: "var(--surface)" }}>
-                          <button className="btn-secondary btn-sm" hidden={!authed} onClick={() => openEditPlacement(p)} disabled={busy || !authed}>
-                            <Pencil size={14} />{t('common.edit')}</button>
-                          <Link href={`/acquisitions/${detailRec.hankintaID}/department/${p.sijoituspaikan_nro}/tarkastusmerkinta`} className="btn-secondary btn-sm" hidden={!authed}>
-                            Inspections
-                          </Link>
-                          <button className="btn-destructive btn-sm" hidden={!authed} onClick={() => handleDeletePlacement(p)} disabled={busy || !authed}>
-                            <Trash2 size={14} />{t('common.delete')}</button>
-                        </div>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--muted)" }}>{t('acquisitions.noPlacements')}</p>
-                )}
-              </div>
-            )}
+      {/* Department Cards */}
+      <div className="flex flex-col gap-6">
+        {records.length === 0 ? (
+          <div className="text-center p-8 text-muted-foreground bg-gray-50 rounded-lg border border-dashed">
+            {t('acquisitions.noDepartments')}
           </div>
-        </Modal>
-      )}
+        ) : (
+          records.map((rec) => (
+            <DepartmentCard
+              key={rec.osaston_numero}
+              department={rec}
+              authed={authed}
+              statusOptions={statusOptions}
+              onEditDept={() => openEdit(rec)}
+              onDeleteDept={() => handleDelete(rec)}
+              busy={busy}
+            />
+          ))
+        )}
+      </div>
     </div>
   );
 }
