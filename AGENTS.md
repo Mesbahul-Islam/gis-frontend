@@ -3,7 +3,7 @@
 ## 1. Project Context & Architecture
 `gis-frontend` is a Next.js 16 (App Router) web application designed for managing botanical garden data (taxa, plant acquisitions, garden section placements, seed suppliers, inspections, and conservation reports).
 - **Frontend Stack**: Next.js 16.2, React 19, TypeScript, Tailwind CSS v4, Lucide React, Fuse.js (search), Recharts (data visualization).
-- **Backend Architecture**: FastAPI REST API (`puutarhakanta-api.onrender.com`), routed through Next.js proxy route `/api/proxy/[...path]`.
+- **Backend Architecture**: FastAPI REST API (`web-database-six.vercel.app`), routed through Next.js proxy route `/api/proxy/[...path]`.
 - **Authentication**: JWT authentication stored in `localStorage` under `garden_token`. Header `Authorization: Bearer <token>` is required for protected endpoints.
 - **Localization**: Dual-language support (`en` and `fi`) managed via `@/contexts/LanguageContext` and dictionaries in `@/locales/`.
 

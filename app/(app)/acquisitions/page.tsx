@@ -144,10 +144,10 @@ export default function AcquisitionsPage() {
               <table style={{ borderCollapse: "separate", borderSpacing: 0 }}>
                 <thead>
                   <tr>
-                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.taxonNumber")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.scientificName")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.genus")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.species")}</th>
+                    <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.author")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none" }}>{t("data.acquisitionNumbers")}</th>
                     <th style={{ backgroundColor: "var(--accent)", color: "white", borderBottom: "none", textAlign: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem" }}>
@@ -161,9 +161,6 @@ export default function AcquisitionsPage() {
                     const count = tItem.hankinnat_lkm;
                     return (
                       <tr key={tItem.taksonin_nro}>
-                        <td style={{ color: "var(--muted)", fontVariantNumeric: "tabular-nums" }}>
-                          {tItem.taksonin_nro}
-                        </td>
                         <td>
                           <Link
                             href={`/taxa/${tItem.taksonin_nro}`}
@@ -174,6 +171,7 @@ export default function AcquisitionsPage() {
                         </td>
                         <td style={{ color: "var(--muted)" }}>{tItem.suku || "—"}</td>
                         <td style={{ color: "var(--muted)" }}>{tItem.laji || "—"}</td>
+                        <td style={{ color: "var(--muted)" }}>{tItem.auktori || "—"}</td>
                         <td style={{ color: "var(--muted)" }}>{tItem.hankintanumerot || "—"}</td>
                         <td style={{ textAlign: "center" }}>
                           {count > 0 ? (

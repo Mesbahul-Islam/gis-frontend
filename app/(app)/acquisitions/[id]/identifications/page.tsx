@@ -5,8 +5,10 @@ import { isAuthenticated } from "@/lib/api/client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import Modal from "@/components/ui/Modal";
 import { Loader2, Edit2, Trash2, X, Plus, ArrowLeft } from "lucide-react";
 import {
+
   getHankinta,
   getMaaritysmerkinnatByHankintaID,
   createMaaritysmerkinta,
@@ -209,13 +211,8 @@ export default function IdentificationsPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1rem", marginTop: "1rem" }}>
         {/* Form Panel */}
         {formOpen && (
-          <form onSubmit={handleSubmit} className="card" style={{ borderLeft: "3px solid var(--accent)", marginBottom: "1rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: 0 }}>{editingId ? t('acquisitions.editIdentification') : t('acquisitions.addNewIdentification')}</h2>
-              <button type="button" className="btn-icon" onClick={closeForm} title={t('common.cancel')}>
-                <X size={16} />
-              </button>
-            </div>
+          <Modal title={editingId ? t('acquisitions.editIdentification') : t('acquisitions.addNewIdentification')} onClose={closeForm} maxWidth="600px">
+          <form onSubmit={handleSubmit} className="mt-4">
             
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1rem" }}>
               <div>
@@ -325,13 +322,11 @@ export default function IdentificationsPage() {
               <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving || !authed}>{t('common.cancel')}</button>
             </div>
           </form>
+        </Modal>
         )}
 
         {/* Right Side: List of existing actions */}
         <div>
-           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-             <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: 0 }}>{t('acquisitions.identificationHistory')}</h2>
-           </div>
            
            {identifications.length === 0 ? (
              <div className="card">

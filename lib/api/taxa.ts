@@ -26,6 +26,7 @@ export interface TaksoninHankintatiedotYhteenveto {
   tieteellinen_nimi: string | null;
   suku: string | null;
   laji: string | null;
+  auktori: string | null;
   hankintanumerot: string;
   hankinnat_lkm: number;
   searchId: string;
@@ -326,3 +327,4 @@ export async function updateNaytetieto(id: number, data: NaytetietoCreate): Prom
 export async function deleteNaytetieto(id: number): Promise<void> {
   return apiFetch(`/naytetieto/${id}`, { method: "DELETE", auth: true });
 }
+

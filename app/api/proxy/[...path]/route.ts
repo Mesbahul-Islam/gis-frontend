@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-const BACKEND = process.env.NEXT_PUBLIC_GARDEN_API_URL ?? "https://puutarhakanta-api.onrender.com";
+const BACKEND = process.env.NEXT_PUBLIC_GARDEN_API_URL ?? "https://web-database-six.vercel.app/api";
 
 async function handler(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const targetPath = req.nextUrl.pathname.replace(/^\/api\/proxy/, "");

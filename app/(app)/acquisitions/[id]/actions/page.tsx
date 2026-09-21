@@ -5,8 +5,10 @@ import { isAuthenticated } from "@/lib/api/client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import Modal from "@/components/ui/Modal";
 import { Loader2, Plus, Edit2, Trash2, X, ArrowLeft } from "lucide-react";
 import {
+
   getHankinta,
   getToimenpiteetByHankintaID,
   createToimenpide,
@@ -169,13 +171,8 @@ export default function ActionsPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1rem", marginTop: "1rem" }}>
         {/* Form Panel */}
         {formOpen && (
-          <form onSubmit={handleSubmit} className="card" style={{ borderLeft: "3px solid var(--accent)", marginBottom: "1rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h2 style={{ fontSize: "1rem", fontWeight: 600, margin: 0 }}>{editingId ? t('acquisitions.editAction') : t('acquisitions.addNewAction')}</h2>
-              <button type="button" className="btn-icon" onClick={closeForm} title={t('common.cancel')}>
-                <X size={16} />
-              </button>
-            </div>
+          <Modal title={editingId ? t('acquisitions.editAction') : t('acquisitions.addNewAction')} onClose={closeForm} maxWidth="600px">
+          <form onSubmit={handleSubmit} className="mt-4">
 
             <div style={{ marginBottom: "1rem" }}>
               <label style={{ fontSize: "0.8125rem", display: "block", marginBottom: "0.2rem", fontWeight: 600 }}>{t('acquisitions.date')}</label>
@@ -204,6 +201,7 @@ export default function ActionsPage() {
               <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving || !authed}>{t('common.cancel')}</button>
             </div>
           </form>
+        </Modal>
         )}
 
         {/* List of existing actions */}
