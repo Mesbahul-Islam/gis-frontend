@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch } from "./client";
+import { ApiError, apiFetch, login } from "./client";
 
 function mockFetch(status: number, body?: unknown) {
   const fn = vi.fn().mockResolvedValue({
@@ -51,6 +51,17 @@ describe("apiFetch", () => {
     await expect(apiFetch("/taxa", { auth: true })).rejects.toBeInstanceOf(ApiError);
     expect(localStorage.getItem("garden_token")).toBeNull();
     expect(assign).toHaveBeenCalledWith("/login");
+  });
+
+  it("401 from the login endpoint does not redirect", async () => {
+    mockFetch(401, { detail: "Invalid authentication credentials" });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    await expect(login("anna", "wrong")).rejects.toMatchObject({
+      status: 401,
+      detail: "Invalid authentication credentials",
+    });
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it("422 array detail joins messages", async () => {

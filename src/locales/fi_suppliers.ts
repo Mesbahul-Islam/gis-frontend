@@ -1,6 +1,8 @@
 export const fi_suppliers = {
   titleNew: "Uusi lähettäjä",
   titleEdit: "Muokkaa: ",
+  detailTitle: "Lähettäjä",
+  editTitle: "Muokkaa lähettäjää",
   create: "Luo lähettäjä",
   save: "Tallenna muutokset",
   deleteConfirm: "Poista \"{name}\"?",

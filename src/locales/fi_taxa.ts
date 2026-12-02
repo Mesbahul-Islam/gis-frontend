@@ -110,6 +110,8 @@ export const fi_taxa = {
   climaticResistance: "Ilmastollinen kestavyys",
   otherCultivationData: "Muita viljelytietoja",
   
+  editTitle: "Muokkaa taksonia",
+
   tabs: {
     overview: "Yleiskatsaus",
     properties: "Ominaisuudet",

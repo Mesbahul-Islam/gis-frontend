@@ -1,6 +1,8 @@
 export const en_suppliers = {
   titleNew: "New Supplier",
   titleEdit: "Edit: ",
+  detailTitle: "Supplier",
+  editTitle: "Edit Supplier",
   create: "Create Supplier",
   save: "Save Changes",
   deleteConfirm: "Delete \"{name}\"?",

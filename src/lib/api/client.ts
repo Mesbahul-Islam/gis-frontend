@@ -49,6 +49,8 @@ export function logout(): void {
   localStorage.removeItem("garden_token");
 }
 
+const LOGIN_PATH = "/auth/token";
+
 interface FetchOptions {
   method?: string;
   body?: unknown;
@@ -88,7 +90,9 @@ export async function apiFetch<T>(path: string, options: FetchOptions = {}): Pro
   });
 
   if (!res.ok) {
-    if (res.status === 401) {
+    // A 401 from the login endpoint means wrong credentials, not an expired
+    // session: let the login form show the detail instead of reloading.
+    if (res.status === 401 && path !== LOGIN_PATH) {
       logout();
       window.location.assign("/login");
     }
@@ -121,7 +125,7 @@ export async function login(username: string, password: string): Promise<string>
   form.set("password", password);
   form.set("grant_type", "password");
 
-  const data = await apiFetch<{ access_token: string }>("/auth/token", {
+  const data = await apiFetch<{ access_token: string }>(LOGIN_PATH, {
     method: "POST",
     formData: form,
   });

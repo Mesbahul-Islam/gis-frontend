@@ -28,7 +28,12 @@ export const en = {
     selectAll: "Select All",
     search: "Search...",
     username: "Username",
-    password: "Password"
+    password: "Password",
+    notMigratedYet: "Not migrated yet",
+    loginFailed: "Login failed",
+    loginMissingFields: "Enter your username and password.",
+    switchLanguage: "Suomi (FI)",
+    pageNotFound: "Page not found"
   },
   sidebar: {
     dashboard: "Dashboard",

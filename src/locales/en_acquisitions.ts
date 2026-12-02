@@ -157,7 +157,9 @@ export const en_acquisitions = {
     seedSituation: "Seed Situation",
     actionLog: "Action Log",
     identificationLog: "Identification Log",
-    sampleInformation: "Sample Information"
+    sampleInformation: "Sample Information",
+    inspections: "Inspections",
+    tarkastusmerkinta: "Inspection Marks"
   },
   sections: {
     identity: "Identity",
