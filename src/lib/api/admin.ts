@@ -25,15 +25,19 @@ export async function deleteUser(id: number): Promise<void> {
 }
 
 // Lists management
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
 export async function getDropdownList(listName: string): Promise<any[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
   const data = await apiFetch<{ items: any[]; total: number }>(`/${listName}/?page_size=1000`, { auth: true });
   return data.items || [];
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
 export async function createDropdownItem(listName: string, data: any): Promise<any> {
   return apiFetch(`/${listName}/`, { method: "POST", body: data, auth: true });
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
 export async function updateDropdownItem(listName: string, id: number, data: any): Promise<any> {
   return apiFetch(`/${listName}/${id}`, { method: "PUT", body: data, auth: true });
 }

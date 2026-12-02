@@ -10,21 +10,10 @@ export class ApiError extends Error {
 }
 
 function getBaseUrl(): string {
-  // In the browser use the proxy; on the server use the env var directly
-  if (typeof window !== "undefined") {
-    return "/api/proxy";
-  }
-  
-  const apiUrl = process.env.NEXT_PUBLIC_GARDEN_API_URL;
-  if (!apiUrl) {
-    console.warn("Warning: NEXT_PUBLIC_GARDEN_API_URL is not defined in your environment variables.");
-  }
-  
-  return apiUrl ?? "";
+  return "/api/proxy";
 }
 
 function getToken(): string | null {
-  if (typeof window === "undefined") return null;
   return localStorage.getItem("garden_token");
 }
 
@@ -57,9 +46,7 @@ export async function updateCurrentUser(data: { username?: string, password?: st
 }
 
 export function logout(): void {
-  if (typeof window !== "undefined") {
-    localStorage.removeItem("garden_token");
-  }
+  localStorage.removeItem("garden_token");
 }
 
 interface FetchOptions {
@@ -87,11 +74,9 @@ export async function apiFetch<T>(path: string, options: FetchOptions = {}): Pro
     }
   }
 
-  if (typeof window !== "undefined") {
-    const lang = localStorage.getItem("app-lang");
-    if (lang) {
-      headers["Accept-Language"] = lang;
-    }
+  const lang = localStorage.getItem("app-lang");
+  if (lang) {
+    headers["Accept-Language"] = lang;
   }
 
   const url = `${getBaseUrl()}${path}`;
@@ -103,9 +88,9 @@ export async function apiFetch<T>(path: string, options: FetchOptions = {}): Pro
   });
 
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== "undefined") {
+    if (res.status === 401) {
       logout();
-      window.location.href = "/login";
+      window.location.assign("/login");
     }
 
     let detail = `HTTP ${res.status}`;
@@ -141,9 +126,7 @@ export async function login(username: string, password: string): Promise<string>
     formData: form,
   });
 
-  if (typeof window !== "undefined") {
-    localStorage.setItem("garden_token", data.access_token);
-  }
+  localStorage.setItem("garden_token", data.access_token);
 
   return data.access_token;
 }

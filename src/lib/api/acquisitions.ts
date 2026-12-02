@@ -153,6 +153,7 @@ export async function deleteNaytetietoja(id: number): Promise<void> {
 }
 
 export async function getListaNaytteenTyyppi(): Promise<ListaStatus[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
   const data = await apiFetch<{ items: any[]; total: number }>("/lista_naytteentyyppi/?page_size=200");
   return data.items.map(item => ({
     ID: item.id ?? item.ID,
@@ -162,6 +163,7 @@ export async function getListaNaytteenTyyppi(): Promise<ListaStatus[]> {
 }
 
 export async function getListaNaytteenSijainti(): Promise<ListaStatus[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
   const data = await apiFetch<{ items: any[]; total: number }>("/lista_naytteensijainti/?page_size=200");
   return data.items.map(item => ({
     ID: item.id ?? item.ID,

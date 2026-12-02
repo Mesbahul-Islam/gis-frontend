@@ -1,16 +1,24 @@
-"use client";
-
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { InternationalizationProvider } from "@astryxdesign/core/i18n";
+import fiFI from "@astryxdesign/core/locales/fi-FI.generated.js";
 import { en } from "@/locales/en";
 import { fi } from "@/locales/fi";
 
 type Language = "en" | "fi";
-type Dictionary = typeof en;
 
 interface LanguageContextProps {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string, optionsOrFallback?: Record<string, any> | string) => string;
+  t: (key: string, optionsOrFallback?: Record<string, unknown> | string) => string;
+}
+
+function readStoredLanguage(): Language {
+  try {
+    const saved = localStorage.getItem("app-lang");
+    return saved === "fi" || saved === "en" ? saved : "en";
+  } catch {
+    return "en";
+  }
 }
 
 const LanguageContext = createContext<LanguageContextProps | undefined>(undefined);
@@ -21,34 +29,32 @@ const dictionaries = {
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguageState] = useState<Language>("en");
+  const [language, setLanguageState] = useState<Language>(readStoredLanguage);
 
   useEffect(() => {
-    const savedLang = localStorage.getItem("app-lang") as Language;
-    if (savedLang && (savedLang === "en" || savedLang === "fi")) {
-      setLanguageState(savedLang);
-    }
-  }, []);
+    document.documentElement.lang = language;
+  }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem("app-lang", lang);
   };
 
-  const t = (path: string, optionsOrFallback?: Record<string, any> | string): string => {
+  const t = (path: string, optionsOrFallback?: Record<string, unknown> | string): string => {
     const dict = dictionaries[language];
     const keys = path.split(".");
-    let current: any = dict;
+    let current: unknown = dict;
 
     for (const key of keys) {
-      if (current[key] === undefined) {
+      const node = (current as Record<string, unknown> | null)?.[key];
+      if (node === undefined) {
         if (typeof optionsOrFallback === "string") {
           return optionsOrFallback;
         }
         console.warn(`Translation key not found: ${path}`);
         return path;
       }
-      current = current[key];
+      current = node;
     }
 
     let result = current as string;
@@ -62,7 +68,12 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>
-      {children}
+      <InternationalizationProvider
+        locale={language === "fi" ? "fi-FI" : "en"}
+        messages={{ "fi-FI": fiFI }}
+      >
+        {children}
+      </InternationalizationProvider>
     </LanguageContext.Provider>
   );
 };
