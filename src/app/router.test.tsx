@@ -104,6 +104,12 @@ function leafName(router: ReturnType<typeof createMemoryRouter>) {
 beforeEach(() => {
   localStorage.clear();
   mockedUseCurrentUser.mockReset();
+  // Backstop for calls that bypass the mocked export (e.g. inside client.ts): never resolves.
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<never>(() => {})));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("router", () => {
