@@ -5,12 +5,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  // Root lib/, locales/ and contexts/ are the old Next.js code; F3 moves them into src/.
   globalIgnores([
     "dist/",
-    "lib/",
-    "locales/",
-    "contexts/",
     "scripts/",
     ".superpowers/",
   ]),

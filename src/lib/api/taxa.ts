@@ -113,6 +113,7 @@ export async function deleteMuunkielinenNimi(id: number): Promise<void> {
 // ── Lists ─────────────────────────────────────────────────────────────────────
 
 export async function getTaxaList(endpoint: string): Promise<ListaKieli[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped backend rows
   const data = await apiFetch<{ items: any[]; total: number }>(`/${endpoint}/?page_size=200`);
   return data.items
     .map(item => ({
@@ -285,7 +286,7 @@ export const deleteKansainvalisetSopimukset = async (id: number) => {
 export async function getKasvinKayttotarkoitus(taksoninNro: number): Promise<KasvinKayttotarkoitus[]> {
   const data = await apiFetch<{ items: KasvinKayttotarkoitus[]; total: number }>(`/kasvin_kayttotarkoitus/${taksoninNro}?page_size=100`).catch(() => null);
   if (!data) return [];
-  let arr: KasvinKayttotarkoitus[] = [];
+  let arr: KasvinKayttotarkoitus[];
   if (Array.isArray(data)) arr = data;
   else if (data && 'items' in data) arr = data.items;
   else arr = [data] as unknown as KasvinKayttotarkoitus[];
@@ -309,7 +310,7 @@ export async function deleteKasvinKayttotarkoitus(id: number): Promise<void> {
 export async function getNaytetieto(taksoninNro: number): Promise<Naytetieto[]> {
   const data = await apiFetch<{ items: Naytetieto[]; total: number }>(`/naytetieto/${taksoninNro}?page_size=100`).catch(() => null);
   if (!data) return [];
-  let arr: Naytetieto[] = [];
+  let arr: Naytetieto[];
   if (Array.isArray(data)) arr = data;
   else if (data && 'items' in data) arr = data.items;
   else arr = [data] as unknown as Naytetieto[];
