@@ -14,10 +14,19 @@ export type EntityPickerProps<T> = {
   getLabel: (t: T) => string;
   getKey: (t: T) => string | number;
   placeholder?: string;
+  /**
+   * Edit forms: the label of the record the form already references, shown
+   * while `value` is null. Lets a form show its existing foreign key without
+   * loading the whole record. Hidden for good once the user picks or clears.
+   */
+  initialLabel?: string;
 };
 
 /** Debounce before each search, in ms. */
 const DEBOUNCE_MS = 250;
+
+/** Id of the stand-in item that shows `initialLabel`. */
+const INITIAL_ID = "__entity-picker-initial__";
 
 /**
  * Picks one record (a taxon, a supplier, …) by searching the backend as the
@@ -32,8 +41,11 @@ export function EntityPicker<T>({
   getLabel,
   getKey,
   placeholder,
+  initialLabel,
 }: EntityPickerProps<T>) {
   const { t } = useLanguage();
+  // The initialLabel the user has replaced (by picking or clearing), if any.
+  const [replacedLabel, setReplacedLabel] = useState<string | undefined>(undefined);
 
   // The search source must stay the same object across renders; it reads the
   // latest callbacks from a ref so callers may pass inline functions.
@@ -54,16 +66,22 @@ export function EntityPicker<T>({
     };
   });
 
-  const selected: Item<T> | null =
-    value === null || value === undefined
-      ? null
-      : { id: String(getKey(value)), label: getLabel(value), auxiliaryData: value };
+  let selected: Item<T> | null = null;
+  if (value !== null && value !== undefined) {
+    selected = { id: String(getKey(value)), label: getLabel(value), auxiliaryData: value };
+  } else if (initialLabel && initialLabel !== replacedLabel) {
+    // A stand-in token: no record behind it, so onChange never receives it.
+    selected = { id: INITIAL_ID, label: initialLabel, auxiliaryData: undefined as T };
+  }
 
   return (
     <Typeahead<Item<T>>
       label={label}
       value={selected}
-      onChange={(item) => onChange(item ? item.auxiliaryData : null)}
+      onChange={(item) => {
+        setReplacedLabel(initialLabel);
+        onChange(item && item.id !== INITIAL_ID ? item.auxiliaryData : null);
+      }}
       searchSource={source}
       placeholder={placeholder}
       debounceMs={DEBOUNCE_MS}

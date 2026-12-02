@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { Button } from "@astryxdesign/core/Button";
+import { DateInput } from "@astryxdesign/core/DateInput";
 import type { ReactNode } from "react";
 import { LanguageProvider, useLanguage } from "./LanguageContext";
 import { en } from "@/locales/en";
@@ -35,5 +37,31 @@ describe("LanguageContext", () => {
   it("missing key returns fallback", () => {
     const { result } = renderHook(() => useLanguage(), { wrapper });
     expect(result.current.t("no.such.key", "Fallback")).toBe("Fallback");
+  });
+});
+
+describe("Astryx's own labels", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("switch to Finnish with setLanguage(\"fi\")", () => {
+    function Harness() {
+      const { setLanguage } = useLanguage();
+      return (
+        <>
+          <DateInput label="Date" />
+          <Button label="fi" onClick={() => setLanguage("fi")} />
+        </>
+      );
+    }
+    render(
+      <LanguageProvider>
+        <Harness />
+      </LanguageProvider>,
+    );
+    // DateInput's placeholder is Astryx's own built-in string.
+    expect(screen.getByPlaceholderText("Select a date")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "fi" }));
+    expect(screen.getByPlaceholderText("Valitse päivämäärä")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Select a date")).not.toBeInTheDocument();
   });
 });

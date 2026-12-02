@@ -20,7 +20,7 @@
 
 - The app supports English (`en`) and Finnish (`fi`) through `useLanguage()` from `@/contexts/LanguageContext` and the dictionaries in `@/locales/`.
 - Keep the default fallback text in English.
-- Every visible string goes through `t()`. Add new keys to both `@/locales/en_*.ts` and `@/locales/fi_*.ts`.
+- Every visible string goes through `t()`. Add new keys to both `@/locales/en_*.ts` and `@/locales/fi_*.ts`. During the migration, an area task adds keys only to its own object (see "Locale ownership" in section 5).
 
 ## 4. Global Constraints (from the migration plan)
 
@@ -34,7 +34,7 @@
   - Never edit backend code or config.
   - It always uses `sqlite-backup/puutarhakanta2005.sqlite`.
 - **Test records** are named starting with `TEST`, and you delete what you create before marking your row done.
-- **Test logins** come from `.env.test.local` (ignored by git). Never print them, commit them or write them into the plan.
+- **Test logins** are read from `/home/mesbahul/Documents/gis-frontend/.env.test.local` (ignored by git; a task worktree has no copy). Never copy, print, commit or regenerate them, and never write them into the plan.
 - **Astryx packages are pinned exactly** at `0.7.17` (no `^`). Other new dependencies are pinned exactly to the version installed.
 - **UI rules** come from the Astryx block below:
   - No `style={{…}}`, no custom CSS classes, and no raw hex or pixel values.
@@ -45,6 +45,42 @@
 - **Every visible string goes through `t()`.** New keys are added to both `src/locales/en_*.ts` and `src/locales/fi_*.ts`, with English as the fallback text.
 - **Data is loaded with TanStack Query only,** with keys from `src/lib/queryKeys.ts`. No `useEffect` fetching.
 - **Old page code is only a reference:** read it with `git show master:"<path>"`. Never copy its JSX or styling.
+
+## 5. Foundation contracts
+
+The foundation (tasks F1–F5) fixed these rules. Every area task follows them; a change to one is a change to a shared file, so write it in your row's Notes instead of making it.
+
+- **Padding.** `AppShell` (in `src/app/shell/AppLayout.tsx`) owns the page padding. Pages never add outer padding of their own.
+- **Headings.** Each page renders one h1 with its title, through `PageHeader` (`@/components/PageHeader`, props `title`, `actions?`, `level?`). Inside the taxon and acquisition layouts, the layout shows the entity name as an h2 (`PageHeader level={2}`), and the tab page's own title is the h1.
+- **Layouts.** `TaxonLayout` and `AcquisitionLayout` render the entity name, the link tabs and then `<Outlet />`. Their title falls back to the id. Tab pages don't repeat the entity name or the tabs.
+- **Query keys** (`@/lib/queryKeys`): `all(area)`, `list(area, params?)`, `detail(area, id)`, `sub(area, id, name)`.
+  - Key a query by the area of the API resource it fetches, not by the page that shows it. For example, a taxon's acquisitions are `queryKeys.list("acquisitions", { taxonId })`, even on a taxon page.
+  - `detail(area, id)` holds only that area's single-record getter: `getTaksoni` for `taxa` and `getHankinta` for `acquisitions` (the getters the layouts use), `getLahettaja` for `suppliers`, and `getCurrentUser` for `detail("me", "current")`. The id is always a string, as `useParams` gives it: `queryKeys.detail("taxa", id)`, or `String(fkId)` for a number.
+  - Anything else about one record (its child lists, counts, related rows) uses `sub(area, id, name)`, for example `queryKeys.sub("acquisitions", id, "inspections")`. Since `sub` keys start with the `detail` key, invalidating a detail also refreshes its subs.
+- **Invalidation.** A mutation invalidates every area whose data it changes, with `invalidateAreas(queryClient, ...areas)` from `@/lib/queryKeys`. Creating, editing or deleting an acquisition invalidates `acquisitions` and `taxa`. Every save also invalidates `home` (the dashboard's recent changes). For example: `onSuccess: () => invalidateAreas(queryClient, "acquisitions", "taxa", "home")`.
+- **Dialogs and forms.** Forms open in an Astryx `Dialog` with `purpose="form"`, where the old page used `Modal`. Deletes ask through `ConfirmDelete` (`@/components/ConfirmDelete`, an Astryx `AlertDialog`; props `open`, `onConfirm`, `onCancel`, `itemLabel`).
+- **Pickers.** Foreign-key lookups use `EntityPicker` (`@/components/EntityPicker`, an Astryx `Typeahead`; props `label`, `value`, `onChange`, `search`, `getLabel`, `getKey`, `placeholder?`, `initialLabel?`). It searches with a 250 ms debounce and calls `search("")` on focus. `value` is the picked record `T` or `null`. It replaces `SearchableSelect` and `AutocompleteSearch`.
+  - **Edit forms:** hold the picked record in state (`T | null`, initially `null`) alongside the foreign-key id, and pass that state as `value`. Pass `initialLabel` = the label of the record already referenced; it shows until the user picks or clears. Take the label from the record being edited when it carries it. Otherwise load it with `useQuery` under the referenced area's key (`queryKeys.detail(<its area>, String(fkId))` when that area has a single-record getter, else `sub` or `list`). In `onChange(record)` set both the record state and the id (a record sets its key, `null` clears both). Never pass `value={null}` after a pick: the field would show empty although the id is set.
+- **Dates.** Date fields use Astryx's `DateInput` (`@astryxdesign/core/DateInput`; `value` and `onChange` use `YYYY-MM-DD` strings). Never a raw `<input type="date">`.
+- **Tables.** Dense data is an Astryx `Table`. Child-record lists (synonyms, habitats, notes, …) are a `Table` or `List`/`Item`, not a grid of `Card`s.
+- **Errors.** Load and save errors show through `ErrorState` (`@/components/ErrorState`, an Astryx `Banner status="error"`): the `ApiError.detail` from the backend, or `common.genericError` for anything else. A form keeps its values after a failed save. A page that throws while rendering is caught by the router's error element, which shows `ErrorState` inside the shell.
+- **Dev proxy and trailing slashes.** The app calls `/api/proxy/...`; the Vite proxy forwards it to the backend and rewrites the backend's trailing-slash 307 `Location` back under `/api/proxy`. Keep every path in `src/lib/api` exactly as written, trailing slash or not.
+- **Locale ownership.** Each area task adds keys only to its own object in both `en_*.ts` and `fi_*.ts`. Each object has an `_owner` marker; leave it in place.
+
+  | Owner | Object (key prefix for `t()`) |
+  |-------|-------------------------------|
+  | TA | `taxa.pages.core` |
+  | TB1, TB2, TB3 | `taxa.pages.tb1`, `taxa.pages.tb2`, `taxa.pages.tb3` |
+  | AA | `acquisitions.pages.core` |
+  | AB1, AB2, AB3 | `acquisitions.pages.ab1`, `acquisitions.pages.ab2`, `acquisitions.pages.ab3` |
+  | SUP | `suppliers.pages` |
+  | REP | `reports.pages` |
+  | PL | `placements` (in `*_common.ts`) |
+  | HPA | `home` (the existing object; keep `home.overview`, which the login page uses), `profile` and `admin` (in `*_common.ts`) |
+
+  Existing keys outside these objects (`common`, `sidebar`, `data`, `taxa.tabs`, the older flat keys) may be read by anyone but belong to the foundation: don't rename or remove them.
+- **Routes.** Every route element is a direct `<Page />` element, and areas never edit `routes.tsx`. Don't add lazy routes without updating `src/app/router.test.tsx`, which checks each path's page component by name. That test mocks `apiFetch` to stay pending forever, so it never depends on a page's data or headings.
+- **Test logins** are read from `/home/mesbahul/Documents/gis-frontend/.env.test.local`. Never copy, print or regenerate them.
 
 <!-- ASTRYX:START -->
 Astryx v0.7.17 · 174 components

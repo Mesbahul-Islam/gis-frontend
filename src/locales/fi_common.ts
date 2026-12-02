@@ -53,7 +53,9 @@ export const fi = {
     menu: "Valikko",
     account: "Tili"
   },
+  // HPA owns the existing `home` object (it already holds the old dashboard strings).
   home: {
+    _owner: "HPA",
     overview: "Garden Information System",
     welcome: "Tervetuloa",
     quickStats: "Tilastot",
@@ -94,5 +96,10 @@ export const fi = {
     sortAsc: "Vähiten ensin",
     location: "Sijoituspaikka",
     department: "Osasto",
-  }
+  },
+
+  // Page strings, one object per area task. Add keys only to your own object.
+  placements: { _owner: "PL" },
+  profile: { _owner: "HPA" },
+  admin: { _owner: "HPA" },
 };

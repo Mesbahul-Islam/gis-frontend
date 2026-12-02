@@ -1,7 +1,7 @@
 import type { JSXElementConstructor, ReactElement } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { routeObjects } from "@/app/router";
 import { useCurrentUser } from "@/features/auth/useCurrentUser";
@@ -9,6 +9,13 @@ import { useCurrentUser } from "@/features/auth/useCurrentUser";
 vi.mock("@/features/auth/useCurrentUser", () => ({
   useCurrentUser: vi.fn(),
 }));
+
+// Real pages load data on mount. Here every API call stays pending forever, so
+// no page ever calls the backend (or fails) in this test; it only checks routing.
+vi.mock("@/lib/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+  return { ...actual, apiFetch: vi.fn(() => new Promise<never>(() => {})) };
+});
 
 const mockedUseCurrentUser = vi.mocked(useCurrentUser);
 
@@ -24,8 +31,8 @@ function setUser(user: { username: string; role_name: string } | null) {
   } as unknown as ReturnType<typeof useCurrentUser>);
 }
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routeObjects, { initialEntries: [path] });
+function renderAt(path: string, routes: RouteObject[] = routeObjects) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -38,60 +45,71 @@ function renderAt(path: string) {
 }
 
 // Every page path of the app, with concrete ids, and the page it must render:
-// [path, default-export name of the page file, English heading].
-const PAGES: [string, string, string][] = [
-  ["/login", "LoginPage", "Login"],
-  ["/home", "HomePage", "Dashboard"],
-  ["/profile", "ProfilePage", "Profile"],
-  ["/admin", "AdminPage", "Admin"],
-  ["/osastolla", "PlacementsPage", "Placements"],
-  ["/reports", "ReportsPage", "Reports"],
-  ["/suppliers", "SupplierListPage", "Suppliers"],
-  ["/suppliers/new", "SupplierNewPage", "New Supplier"],
-  ["/suppliers/5", "SupplierDetailPage", "Supplier"],
-  ["/suppliers/5/edit", "SupplierEditPage", "Edit Supplier"],
-  ["/taxa", "TaxonListPage", "Taxa"],
-  ["/taxa/new", "TaxonNewPage", "New Taxon"],
-  ["/taxa/7", "TaxonOverviewPage", "Overview"],
-  ["/taxa/7/edit", "TaxonEditPage", "Edit Taxon"],
-  ["/taxa/7/properties", "TaxonPropertiesPage", "Properties"],
-  ["/taxa/7/cultivation", "TaxonCultivationPage", "Cultivation Data"],
-  ["/taxa/7/global-distribution", "TaxonGlobalDistributionPage", "Global Distribution"],
-  ["/taxa/7/finland-distribution", "TaxonFinlandDistributionPage", "Finland Distribution"],
-  ["/taxa/7/original-habitat", "TaxonOriginalHabitatPage", "Original Habitat"],
-  ["/taxa/7/finnish-habitat", "TaxonFinnishHabitatPage", "Finnish Habitat"],
-  ["/taxa/7/planned-habitat", "TaxonPlannedHabitatPage", "Planned Habitat"],
-  ["/taxa/7/environmental-indicator", "TaxonEnvironmentalIndicatorPage", "Environmental Indicator"],
-  ["/taxa/7/agreements", "TaxonAgreementsPage", "Agreements"],
-  ["/taxa/7/synonyms", "TaxonSynonymsPage", "Synonyms"],
-  ["/taxa/7/other-names", "TaxonOtherNamesPage", "Other Names"],
-  ["/taxa/7/protections", "TaxonProtectionsPage", "Protections"],
-  ["/taxa/7/plant-uses", "TaxonPlantUsesPage", "Plant Uses"],
-  ["/taxa/7/samples", "TaxonSamplesPage", "Samples"],
-  ["/taxa/7/acquisitions/new", "TaxonAcquisitionNewPage", "New Acquisition"],
-  ["/taxa/7/acquisitions/9/edit", "TaxonAcquisitionEditPage", "Edit Acquisition"],
-  ["/acquisitions", "AcquisitionListPage", "Acquisitions"],
-  ["/acquisitions/new", "AcquisitionNewPage", "New Acquisition"],
-  ["/acquisitions/12", "AcquisitionOverviewPage", "Overview"],
-  ["/acquisitions/12/alkuperatiedot", "AcquisitionAlkuperatiedotPage", "Origin Data"],
-  ["/acquisitions/12/cultivation-purpose", "AcquisitionCultivationPurposePage", "Cultivation Purpose"],
-  ["/acquisitions/12/department", "AcquisitionDepartmentPage", "Department"],
-  ["/acquisitions/12/seed-situation", "AcquisitionSeedSituationPage", "Seed Situation"],
-  ["/acquisitions/12/actions", "AcquisitionActionsPage", "Action Log"],
-  ["/acquisitions/12/identifications", "AcquisitionIdentificationsPage", "Identification Log"],
-  ["/acquisitions/12/samples", "AcquisitionSamplesPage", "Sample Information"],
-  ["/acquisitions/12/inspections", "AcquisitionInspectionsPage", "Inspections"],
-  [
-    "/acquisitions/12/department/3/tarkastusmerkinta",
-    "AcquisitionTarkastusmerkintaPage",
-    "Inspection Marks",
-  ],
+// [path, default-export name of the page file].
+const PAGES: [string, string][] = [
+  ["/login", "LoginPage"],
+  ["/home", "HomePage"],
+  ["/profile", "ProfilePage"],
+  ["/admin", "AdminPage"],
+  ["/osastolla", "PlacementsPage"],
+  ["/reports", "ReportsPage"],
+  ["/suppliers", "SupplierListPage"],
+  ["/suppliers/new", "SupplierNewPage"],
+  ["/suppliers/5", "SupplierDetailPage"],
+  ["/suppliers/5/edit", "SupplierEditPage"],
+  ["/taxa", "TaxonListPage"],
+  ["/taxa/new", "TaxonNewPage"],
+  ["/taxa/7", "TaxonOverviewPage"],
+  ["/taxa/7/edit", "TaxonEditPage"],
+  ["/taxa/7/properties", "TaxonPropertiesPage"],
+  ["/taxa/7/cultivation", "TaxonCultivationPage"],
+  ["/taxa/7/global-distribution", "TaxonGlobalDistributionPage"],
+  ["/taxa/7/finland-distribution", "TaxonFinlandDistributionPage"],
+  ["/taxa/7/original-habitat", "TaxonOriginalHabitatPage"],
+  ["/taxa/7/finnish-habitat", "TaxonFinnishHabitatPage"],
+  ["/taxa/7/planned-habitat", "TaxonPlannedHabitatPage"],
+  ["/taxa/7/environmental-indicator", "TaxonEnvironmentalIndicatorPage"],
+  ["/taxa/7/agreements", "TaxonAgreementsPage"],
+  ["/taxa/7/synonyms", "TaxonSynonymsPage"],
+  ["/taxa/7/other-names", "TaxonOtherNamesPage"],
+  ["/taxa/7/protections", "TaxonProtectionsPage"],
+  ["/taxa/7/plant-uses", "TaxonPlantUsesPage"],
+  ["/taxa/7/samples", "TaxonSamplesPage"],
+  ["/taxa/7/acquisitions/new", "TaxonAcquisitionNewPage"],
+  ["/taxa/7/acquisitions/9/edit", "TaxonAcquisitionEditPage"],
+  ["/acquisitions", "AcquisitionListPage"],
+  ["/acquisitions/new", "AcquisitionNewPage"],
+  ["/acquisitions/12", "AcquisitionOverviewPage"],
+  ["/acquisitions/12/alkuperatiedot", "AcquisitionAlkuperatiedotPage"],
+  ["/acquisitions/12/cultivation-purpose", "AcquisitionCultivationPurposePage"],
+  ["/acquisitions/12/department", "AcquisitionDepartmentPage"],
+  ["/acquisitions/12/seed-situation", "AcquisitionSeedSituationPage"],
+  ["/acquisitions/12/actions", "AcquisitionActionsPage"],
+  ["/acquisitions/12/identifications", "AcquisitionIdentificationsPage"],
+  ["/acquisitions/12/samples", "AcquisitionSamplesPage"],
+  ["/acquisitions/12/inspections", "AcquisitionInspectionsPage"],
+  ["/acquisitions/12/department/3/tarkastusmerkinta", "AcquisitionTarkastusmerkintaPage"],
 ];
 const PAGE_PATHS = PAGES.map(([path]) => path);
+
+const GENERIC_ERROR = "Something went wrong. Please try again.";
+
+/** Name of the component the deepest matched route renders. */
+function leafName(router: ReturnType<typeof createMemoryRouter>) {
+  const last = router.state.matches[router.state.matches.length - 1];
+  const element = last.route.element as ReactElement<unknown, JSXElementConstructor<unknown>>;
+  return element.type.name;
+}
 
 beforeEach(() => {
   localStorage.clear();
   mockedUseCurrentUser.mockReset();
+  // Backstop for calls that bypass the mocked export (e.g. inside client.ts): never resolves.
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<never>(() => {})));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("router", () => {
@@ -104,21 +122,19 @@ describe("router", () => {
     expect(new Set(PAGES.map(([, name]) => name)).size).toBe(42);
   });
 
-  it.each(PAGES)("every path resolves to its page: %s -> %s", async (path, pageName, heading) => {
+  it.each(PAGES)("every path resolves to its page: %s -> %s", async (path, pageName) => {
     setUser({ username: "admin", role_name: "admin" });
     const router = renderAt(path);
     await waitFor(() => expect(router.state.navigation.state).toBe("idle"));
-    expect(router.state.errors).toBeNull();
-    expect(router.state.location.pathname).toBe(path);
-    const last = router.state.matches[router.state.matches.length - 1];
-    expect(last.route.path).not.toBe("*");
     // The leaf route renders the default export of the contracted page file.
-    const element = last.route.element as ReactElement<unknown, JSXElementConstructor<unknown>>;
-    expect(element.type.name).toBe(pageName);
+    expect(leafName(router)).toBe(pageName);
+    // Let the page render, then check that no error element took its place.
+    await waitFor(() => expect(document.body).not.toBeEmptyDOMElement());
+    expect(router.state.errors).toBeNull();
     expect(screen.queryByText(/Unexpected Application Error/i)).not.toBeInTheDocument();
-    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
-    // The page's title is its only h1 (layouts use level 2 for the entity name).
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryByText(GENERIC_ERROR)).not.toBeInTheDocument();
+    // The URL is unchanged: no redirect.
+    expect(router.state.location.pathname).toBe(path);
   });
 
   it("all routes sit under one root route, with /login outside the app layout", () => {
@@ -130,7 +146,35 @@ describe("router", () => {
     expect(children.map((r) => r.id ?? r.path)).toEqual(["/login", "app"]);
     const app = children[1];
     expect(app.path).toBe("/");
-    expect(app.children?.some((r) => r.path === "*")).toBe(true);
+    // Every page sits under the pathless "pages" route, which holds the error element.
+    expect(app.children?.map((r) => r.id)).toEqual(["pages"]);
+    expect(app.children?.[0].children?.some((r) => r.path === "*")).toBe(true);
+  });
+
+  it("root, app and pages routes all have an error element", () => {
+    const [root] = routeObjects;
+    const app = root.children?.[1];
+    const pages = app?.children?.[0];
+    expect(root.errorElement).toBeTruthy();
+    expect(app?.errorElement).toBeTruthy();
+    expect(pages?.errorElement).toBeTruthy();
+  });
+
+  it("a page that throws shows ErrorState inside the shell", async () => {
+    setUser(null);
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    function BrokenPage(): never {
+      throw new Error("boom");
+    }
+    // The real route tree, with /home replaced by a page that throws.
+    const routes = withElementAt(routeObjects, "home", <BrokenPage />);
+    const router = renderAt("/home", routes);
+    expect(await screen.findByText(GENERIC_ERROR)).toBeInTheDocument();
+    expect(screen.queryByText("boom")).not.toBeInTheDocument();
+    // The shell is still there, so the user can navigate away.
+    expect(screen.getByRole("link", { name: "Suppliers" })).toHaveAttribute("href", "/suppliers");
+    expect(router.state.location.pathname).toBe("/home");
+    spy.mockRestore();
   });
 
   it("guarded path redirects to /login when logged out", async () => {
@@ -167,9 +211,9 @@ describe("router", () => {
   it("public path renders logged out", async () => {
     setUser(null);
     const router = renderAt("/suppliers");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/suppliers"));
-    expect(await screen.findByRole("heading", { name: "Suppliers" })).toBeInTheDocument();
-    expect(screen.getByText("Not migrated yet")).toBeInTheDocument();
+    await waitFor(() => expect(router.state.navigation.state).toBe("idle"));
+    expect(router.state.location.pathname).toBe("/suppliers");
+    expect(leafName(router)).toBe("SupplierListPage");
   });
 
   it("reports renders logged out, as in the old app", async () => {
@@ -177,7 +221,7 @@ describe("router", () => {
     const router = renderAt("/reports");
     await waitFor(() => expect(router.state.navigation.state).toBe("idle"));
     expect(router.state.location.pathname).toBe("/reports");
-    expect(await screen.findByRole("heading", { name: "Reports" })).toBeInTheDocument();
+    expect(leafName(router)).toBe("ReportsPage");
   });
 
   it.each(["/profile", "/suppliers/new", "/suppliers/5/edit", "/acquisitions/new", "/taxa/7/samples", "/taxa/7/acquisitions/new"])(
@@ -195,6 +239,7 @@ describe("router", () => {
     const router = renderAt("/acquisitions/12/department/3/tarkastusmerkinta");
     await waitFor(() => expect(router.state.navigation.state).toBe("idle"));
     expect(router.state.location.pathname).toBe("/acquisitions/12/department/3/tarkastusmerkinta");
+    expect(leafName(router)).toBe("AcquisitionTarkastusmerkintaPage");
   });
 
   it("/ redirects to /home", async () => {
@@ -210,3 +255,13 @@ describe("router", () => {
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 });
+
+/** A copy of the route tree with the route at `path` rendering `element` instead. */
+function withElementAt(routes: RouteObject[], path: string, element: ReactElement): RouteObject[] {
+  return routes.map((route) => {
+    const copy = { ...route } as RouteObject;
+    if (route.path === path) copy.element = element;
+    if (route.children) copy.children = withElementAt(route.children, path, element);
+    return copy;
+  });
+}

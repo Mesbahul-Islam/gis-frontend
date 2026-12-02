@@ -184,5 +184,13 @@ export const en_acquisitions = {
   },
   searchTaxon: "Search taxon…",
   searchSupplier: "Search supplier…",
-  searchFamily: "Search family…"
+  searchFamily: "Search family…",
+
+  // Page strings, one object per area task. Add keys only to your own object.
+  pages: {
+    core: { _owner: "AA" },
+    ab1: { _owner: "AB1" },
+    ab2: { _owner: "AB2" },
+    ab3: { _owner: "AB3" },
+  },
 };

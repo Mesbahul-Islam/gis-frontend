@@ -140,5 +140,8 @@ export const fi_reports = {
     searchCollection: "Hae erikoiskokoelmaa",
     enterSqlQuery: "Kirjoita SQL SELECT kysely…",
     sqlWarning: "Vain SELECT-kyselyt ovat sallittuja turvallisuussyistä.",
-  }
+  },
+
+  // Page strings of task REP. Add keys only here.
+  pages: { _owner: "REP" },
 };

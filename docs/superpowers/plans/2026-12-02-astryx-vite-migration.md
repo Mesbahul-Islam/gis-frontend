@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **This is a living plan shared by several agents working in parallel.** Read "How to work on this plan" before touching anything, claim your row in the Progress table first, and update your row when you finish.
+> **This is a living plan shared by several agents working in parallel.** Read "How to work on this plan" and the "Foundation contracts" section of `AGENTS.md` before touching anything, claim your row in the Progress table first, and update your row when you finish.
 
 **Goal:** Replace the Next.js app in this repo with a Vite + React Router + TanStack Query single-page app whose every screen is built from Astryx components. Keep the same 42 pages, URLs, features and data.
 
@@ -33,7 +33,7 @@
   - Never edit backend code or config.
   - It always uses `sqlite-backup/puutarhakanta2005.sqlite`.
 - **Test records** are named starting with `TEST`, and you delete what you create before marking your row done.
-- **Test logins** come from `.env.test.local` (ignored by git). Never print them, commit them or write them into this plan.
+- **Test logins** are read from `/home/mesbahul/Documents/gis-frontend/.env.test.local` (ignored by git). Never copy, print or regenerate them, and never commit them or write them into this plan.
 - **Astryx packages are pinned exactly** at `0.7.17` (no `^`). Other new dependencies are pinned exactly to the version installed.
 - **UI rules** come from the Astryx block in `AGENTS.md`:
   - No `style={{…}}`, no custom CSS classes, and no raw hex or pixel values.
@@ -67,7 +67,7 @@ Edit **only your own row**. Status is one of `todo`, `in progress`, `done` or `b
 | F2 | Replace Next.js with the Vite + Astryx skeleton | F1 | done | foundation-sdd | 2026-12-02 | Next.js removed. react-router 7.18.7 (v8 needs React >=19.2.7; React pinned 19.2.4). npm override pins @babel/plugin-transform-runtime so @vitejs/plugin-react installs. Theme loads via generated src/astryx-themes.ts. StyleX plugin wrapped to src/ only (vite.config.ts) — re-check on StyleX upgrade. |
 | F3 | Carry over lib, locales, language | F2 | done | foundation-sdd | 2026-12-02 | queryKeys: all=[area], list=[area,"list",params?], detail=[area,"detail",id], sub=[area,"detail",id,name], so invalidating detail also refreshes its subs. Astryx locales: en and fi-FI. Providers (Query, Language) are wired in main.tsx. |
 | F4 | Routes, placeholders, auth guards, login | F3 | done | foundation-sdd | 2026-12-02 | /reports stays public (the old page had no guard). Non-admins on /admin go to /home. Login honours ?next= (single-slash paths only). One pathless root: /login (no shell) plus id "app" (gets AppLayout in F5). router.test checks each path renders its contracted page component; keep direct <Page /> elements (no lazy routes) or update that test. |
-| F5 | App shell, entity layouts, shared components | F4 | done | foundation-sdd | 2026-12-02 | Padding: Pages never add outer padding; AppShell owns it (contentPadding 6). Headings: Inside taxon/acquisition layouts, the page's own title is the h1; the entity name is h2 (PageHeader level={2}). Elsewhere PageHeader is the h1. Query keys: Detail keys use the string id from useParams: `queryKeys.detail(area, id)` with `id` as a string. Shell: AppShell + SideNav (collapsible); nav icons from lucide (no Astryx glyphs). Layouts: TaxonLayout/AcquisitionLayout render PageHeader + TabList link tabs + Outlet; title falls back to the id. Dialogs/forms: Astryx Dialog (purpose="form"); deletes: ConfirmDelete = AlertDialog (open, onConfirm, onCancel, itemLabel). Pickers: EntityPicker = Typeahead (Selector has no async search), 250 ms debounce, search("") on focus, value is the record T or null. Banners/errors: ErrorState = Banner status=error (ApiError.detail, else common.genericError). Tables: Table (dense rows); child-record lists: Table or List/Item, not Card grids. Proxy: the dev proxy rewrites the backend's trailing-slash 307 Location back to /api/proxy, so a missing slash no longer escapes the proxy. Tests: src/test/setup.ts polyfills HTMLDialogElement.showModal for jsdom. New keys: common.genericError/confirmDeleteTitle/confirmDeleteDescription, sidebar.appName/menu/account. |
+| F5 | App shell, entity layouts, shared components | F4 | done | foundation-sdd | 2026-12-02 | Padding: Pages never add outer padding; AppShell owns it (contentPadding 6). Headings: Inside taxon/acquisition layouts, the page's own title is the h1; the entity name is h2 (PageHeader level={2}). Elsewhere PageHeader is the h1. Query keys: Detail keys use the string id from useParams: `queryKeys.detail(area, id)` with `id` as a string. Shell: AppShell + SideNav (collapsible); nav icons from lucide (no Astryx glyphs). Layouts: TaxonLayout/AcquisitionLayout render PageHeader + TabList link tabs + Outlet; title falls back to the id. Dialogs/forms: Astryx Dialog (purpose="form"); deletes: ConfirmDelete = AlertDialog (open, onConfirm, onCancel, itemLabel). Pickers: EntityPicker = Typeahead (Selector has no async search), 250 ms debounce, search("") on focus, value is the record T or null. Banners/errors: ErrorState = Banner status=error (ApiError.detail, else common.genericError). Tables: Table (dense rows); child-record lists: Table or List/Item, not Card grids. Proxy: the dev proxy rewrites the backend's trailing-slash 307 Location back to /api/proxy, so a missing slash no longer escapes the proxy. Tests: src/test/setup.ts polyfills HTMLDialogElement.showModal for jsdom. New keys: common.genericError/confirmDeleteTitle/confirmDeleteDescription, sidebar.appName/menu/account. (see AGENTS.md Foundation contracts) |
 | SUP | Suppliers | F5 | todo | | | |
 | TA | Taxa core | F5 | todo | | | |
 | TB1 | Taxa tabs 1 | F5 | todo | | | |
@@ -84,23 +84,27 @@ Edit **only your own row**. Status is one of `todo`, `in progress`, `done` or `b
 
 ## How to work on this plan
 
-1. **Get the latest plan.** Run `git fetch && git switch migration/astryx && git pull`.
-2. **Claim your row.**
+- **Never work in `/home/mesbahul/Documents/gis-frontend` (the owner's checkout).** Never check out `migration/astryx` anywhere; use the worktrees below. `../` below is `/home/mesbahul/Documents/`.
+- **Never push to `master`.**
+- **Follow the "Foundation contracts" in `AGENTS.md`** (padding, headings, query keys and invalidation, dialogs, pickers, dates, tables, errors, the proxy, locale ownership, routes, test logins).
+
+1. **Claim your row.**
    - Pick a `todo` row whose "Depends on" rows are all `done`.
-   - On `migration/astryx`, set it to `in progress` with your agent or session name and today's date.
-   - Run `git commit -am "plan: claim <ID>"` and `git push`.
-   - If the push is rejected, pull and re-check the row. If someone else claimed it first, pick another.
-3. **Work in your own worktree.** Run `git worktree add ../gis-frontend-<id> -b migration/<id> migration/astryx`, then `cd` there and run `npm install`. Never work in another agent's checkout.
-4. **Only touch the files listed in your task.**
+   - Run from outside any worktree. Read-only or ref-only git commands against the main repo via `-C` are allowed (working in its checkout is not): `git -C /home/mesbahul/Documents/gis-frontend fetch`, then `git -C /home/mesbahul/Documents/gis-frontend worktree add --detach /home/mesbahul/Documents/gis-frontend-claim-<id> origin/migration/astryx`, and `cd /home/mesbahul/Documents/gis-frontend-claim-<id>`.
+   - In this file, edit only your row: `in progress`, your agent or session name, today's date. Commit with `git commit -am "plan: claim <ID>"`.
+   - `git push origin HEAD:migration/astryx`. If the push is rejected (adjacent table rows conflict on rebase, so do not rebase): `cd` out, remove the claim worktree, recreate it from a fresh `origin/migration/astryx` (fetch first), re-check the row, and retry. If someone else claimed it first, pick another row.
+   - `cd` out of the claim worktree, then remove it: `git -C /home/mesbahul/Documents/gis-frontend worktree remove /home/mesbahul/Documents/gis-frontend-claim-<id>`.
+2. **Work in your own worktree.** `git -C /home/mesbahul/Documents/gis-frontend worktree add /home/mesbahul/Documents/gis-frontend-<id> -b migration/<id> origin/migration/astryx`, then `cd /home/mesbahul/Documents/gis-frontend-<id>` and run `npm install`. Never work in another agent's checkout.
+3. **Only touch the files listed in your task.**
    - If you need a change in a file you don't own (shared components, the shell, `src/lib/*`, another area), don't make it. Write it in your row's Notes and set the row to `blocked` if you can't continue without it.
    - F-tasks own shared files until FIN.
-5. **Finish.**
-   - Pass the area checklist below (or your task's own checks).
-   - Set your row to `done` in *your branch's* copy of this file, with notes: differences from the old page, follow-ups, test records left (should be none).
-   - Commit.
-   - Run `git switch migration/astryx && git pull && git merge --no-ff migration/<id>`, resolve conflicts (in this file, keep both sides' rows), and `git push`.
-   - Push `migration/<id>` too.
-   - Remove your worktree with `git worktree remove`.
+4. **Finish**, in your task worktree.
+   - Set your row to `done` in your branch's copy of this file, with notes: differences from the old page, follow-ups, test records left (should be none). Commit.
+   - `git fetch && git merge origin/migration/astryx`. Resolve conflicts; in this file, keep both sides' rows.
+   - Run the area checklist below (or your task's own checks) on the merged result, and commit any fixes.
+   - `git push origin HEAD:migration/astryx` (a fast-forward). If it is rejected, `git fetch && git merge origin/migration/astryx` again, re-run the checks, and retry.
+   - `git push origin migration/<id>`.
+5. **Clean up.** `git worktree remove ../gis-frontend-<id>`.
 
 ### Running things locally
 
@@ -114,13 +118,13 @@ Edit **only your own row**. Status is one of `todo`, `in progress`, `done` or `b
 
 ### Area checklist (every area task, every page)
 
-1. `npm run build`, `npm run lint` and `npm test` pass, and `npx astryx doctor --built dist` reports `fail: 0`.
+1. `npm run build`, `npm run lint` and `npm test` pass, and `npx astryx doctor --built .` reports `fail: 0`. It reads the source as well as `dist`. The only accepted warning is `built-astryx-purity` for `src/main.tsx` importing `./globals.css` (the app's single stylesheet); any other warning is yours to fix.
 2. The page is at the same URL and shows the same fields, columns, filters and actions as the old page on `master`. Compare in a browser, logged in as the test `user` and, where it matters, the test `admin`.
 3. It works in both English and Finnish, with no hard-coded text.
 4. **Create, edit and delete work** against the local backend, using `TEST`-named records. After each save, the list or detail shows the change without a reload. Delete the records afterwards.
 5. **Errors show in the form.** Force a 422 (for example by leaving a required field empty, if the backend rejects it). The `detail` message appears through `ErrorState` and the form keeps its values.
-6. The self-check from the Astryx block in `AGENTS.md`: no `style={{`, no `<div>` or `<span>`, no `className` with arbitrary values.
-   - `grep -rnE 'style=\{\{|<div|<span|\[#|-\[[0-9]' src/features/<area>` returns nothing for your files.
+6. The self-check from the Astryx block in `AGENTS.md`: no `style={{`, no `<div>` or `<span>`, no `className`, no raw hex colors or pixel values.
+   - `grep -rnE 'style=\{\{|<div|<span|className=|#[0-9a-fA-F]{3,6}\b|[0-9]+px' src/features/<area>` returns nothing for your files. (The foundation's `src/` returns nothing either.)
 
 ## File structure (after F5)
 
@@ -136,9 +140,10 @@ scripts/add_test_users.py    F1: backup + test logins (run with backend venv)
 src/
   main.tsx                   providers: Query, Language, i18n, LinkProvider, Router
   globals.css                Astryx + Tailwind layer imports (only CSS file)
-  app/router.tsx             createBrowserRouter from the area route modules
+  app/router.tsx             createBrowserRouter from the area route modules; error elements
+  app/RouteError.tsx         route error element: ErrorState inside the shell
   app/guards.tsx             RequireAuth, RequireAdmin
-  app/shell/AppLayout.tsx    AppShell + SideNav + TopNav
+  app/shell/AppLayout.tsx    AppShell + collapsible SideNav (nav, entity tabs, account, language switch)
   app/shell/nav.ts           nav items per auth state
   app/queryClient.ts
   lib/api/*.ts               carried over (client.ts adjusted)
@@ -146,7 +151,7 @@ src/
   lib/queryKeys.ts
   locales/*                  carried over
   contexts/LanguageContext.tsx
-  components/                shared: ErrorState, EntityPicker, PageHeader, ConfirmDelete
+  components/                shared: ErrorState, EntityPicker, PageHeader, ConfirmDelete, EntityLayout, EntityTabs, PlaceholderPage
   features/<area>/routes.tsx   route objects for the area (F4; areas don't edit)
   features/<area>/pages/*.tsx  one file per page (F4 placeholders; areas replace)
   features/<area>/components/  area-owned components
@@ -278,7 +283,7 @@ Areas: `auth` (login), `home`, `profile`, `admin`, `placements`, `reports`, `sup
 | `/profile` | auth | `profile/pages/ProfilePage.tsx` |
 | `/admin` | admin | `admin/pages/AdminPage.tsx` |
 | `/osastolla` | none | `placements/pages/PlacementsPage.tsx` |
-| `/reports` | auth | `reports/pages/ReportsPage.tsx` |
+| `/reports` | none | `reports/pages/ReportsPage.tsx` |
 | `/suppliers`, `/suppliers/new`, `/suppliers/:id`, `/suppliers/:id/edit` | none, auth, none, auth | `suppliers/pages/SupplierListPage`, `SupplierNewPage`, `SupplierDetailPage`, `SupplierEditPage` |
 | `/taxa`, `/taxa/new` | auth | `taxa/pages/TaxonListPage`, `TaxonNewPage` |
 | `/taxa/:id` (layout `TaxonLayout`, F5) and index | auth | `taxa/pages/TaxonOverviewPage` |
@@ -332,9 +337,9 @@ Guard notes:
 - `taxonTabs(id)` and `acquisitionTabs(id)`: `{ to; labelKey; end? }[]`, with the same tabs, order and label keys as the old `TaxonNav` and `AcquisitionNav` (read them on `master`).
 - `TaxonLayout` loads `getTaxon(id)` (`queryKeys.detail("taxa", id)`), shows the name with `PageHeader` and the tabs, then `<Outlet />`. `AcquisitionLayout` does the same with the acquisition getter.
 - `ErrorState({ error }: { error: unknown })`: an Astryx banner or alert showing `ApiError.detail`, or a generic `t()` message for other errors.
-- `EntityPicker<T>({ label, value, onChange, search: (q: string) => Promise<T[]>, getLabel: (t: T) => string, getKey: (t: T) => string | number, placeholder? })`: an Astryx `Selector` with async search. It replaces `SearchableSelect` and `AutocompleteSearch`.
-- `PageHeader({ title, actions? })`.
-- `ConfirmDelete({ open, onConfirm, onCancel, itemLabel })`: an Astryx `Dialog`.
+- `EntityPicker<T>({ label, value, onChange, search: (q: string) => Promise<T[]>, getLabel: (t: T) => string, getKey: (t: T) => string | number, placeholder?, initialLabel? })`: an Astryx `Typeahead` with async search (`Selector` has no async search). It replaces `SearchableSelect` and `AutocompleteSearch`. `initialLabel` shows an edit form's existing reference until the user picks or clears; the form holds the picked record in state (`T | null`, initially `null`) next to the id, passes it as `value`, and sets both in `onChange(record)`.
+- `PageHeader({ title, actions?, level? })`.
+- `ConfirmDelete({ open, onConfirm, onCancel, itemLabel })`: an Astryx `AlertDialog`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `nav.test.ts`:
@@ -367,32 +372,33 @@ Each area task follows the same steps. Only the files and page lists differ.
 - [ ] **Step 1:** Read the old pages and components on `master` (paths below), and the API functions they call in `src/lib/api/`.
 - [ ] **Step 2:** For each page, run `npx astryx build "<what the page does>"`, and read the props of each component you'll use.
 - [ ] **Step 3:** Replace each placeholder page with the real page.
-  - Loading goes through `useQuery`, and saving through `useMutation`, invalidating `queryKeys.all(<area>)` on success.
-  - Errors go through `ErrorState`, deletes through `ConfirmDelete`, and lookups through `EntityPicker`.
-  - Forms open in an Astryx `Dialog` where the old page used `Modal`.
-- [ ] **Step 4:** Add any missing translation keys to your area's `en_*.ts` and `fi_*.ts` files only.
+  - Follow the "Foundation contracts" in `AGENTS.md`.
+  - Loading goes through `useQuery`, keyed by the area of the API resource. Saving goes through `useMutation`, calling `invalidateAreas(queryClient, ...)` on success for every area the save changes, `home` included.
+  - Errors go through `ErrorState`, deletes through `ConfirmDelete`, lookups through `EntityPicker` (edit forms hold the picked record in state next to the id, pass it as `value`, and pass `initialLabel` for the existing record until the user picks), and dates through `DateInput`.
+  - Forms open in an Astryx `Dialog` (`purpose="form"`) where the old page used `Modal`.
+- [ ] **Step 4:** Add any missing translation keys to your own locale object (the table's last column) in both `en_*.ts` and `fi_*.ts`, and nowhere else. Keep its `_owner` marker.
 - [ ] **Step 5:** Run the area checklist (above) for every page.
 - [ ] **Step 6:** Commit, finish as described in "How to work on this plan", and update your row.
 
 Every area task may also create files under `src/features/<area>/components/` for its own pages. It must not edit `routes.tsx`, the shell, the layouts, `src/components/` or `src/lib/`. List any changes needed there in Notes.
 
-| ID | Pages (files in `src/features/…/pages/`) | Old reference on `master` | Locale files |
+| ID | Pages (files in `src/features/…/pages/`) | Old reference on `master` | Locale object you own (en and fi) |
 |----|------------------------------------------|---------------------------|--------------|
-| SUP | `suppliers/`: `SupplierListPage`, `SupplierNewPage`, `SupplierDetailPage`, `SupplierEditPage` | `app/(app)/suppliers/**`, `components/ui/SupplierForm.tsx`, `SearchBar`, `Pagination` | `*_suppliers.ts` |
-| TA | `taxa/`: `TaxonListPage`, `TaxonNewPage`, `TaxonOverviewPage`, `TaxonEditPage` | `app/(app)/taxa/page.tsx`, `taxa/new`, `taxa/[id]/page.tsx`, `taxa/[id]/edit`, `components/ui/TaxonForm.tsx`, `ReferenceBadge`, `SupplierBadge` | `*_taxa.ts` (TA's keys) |
-| TB1 | `taxa/`: `TaxonPropertiesPage`, `TaxonCultivationPage`, `TaxonEnvironmentalIndicatorPage`, `TaxonProtectionsPage`, `TaxonAgreementsPage` | `app/(app)/taxa/[id]/{properties,cultivation,environmental-indicator,protections,agreements}` | `*_taxa.ts` |
-| TB2 | `taxa/`: `TaxonGlobalDistributionPage`, `TaxonFinlandDistributionPage`, `TaxonOriginalHabitatPage`, `TaxonFinnishHabitatPage`, `TaxonPlannedHabitatPage` | `app/(app)/taxa/[id]/{global-distribution,finland-distribution,original-habitat,finnish-habitat,planned-habitat}` | `*_taxa.ts` |
-| TB3 | `taxa/`: `TaxonPlantUsesPage`, `TaxonOtherNamesPage`, `TaxonSynonymsPage`, `TaxonSamplesPage` | `app/(app)/taxa/[id]/{plant-uses,other-names,synonyms,samples}` | `*_taxa.ts` |
-| AA | `acquisitions/`: `AcquisitionListPage`, `AcquisitionNewPage`, `AcquisitionOverviewPage` (renders `<DepartmentsPanel acquisitionId={id} />` where the old page showed `SidebarDepartments`), `TaxonAcquisitionNewPage`, `TaxonAcquisitionEditPage` | `app/(app)/acquisitions/page.tsx`, `acquisitions/new`, `acquisitions/[id]/page.tsx`, `taxa/[id]/acquisitions/**`, `components/ui/AcquisitionForm.tsx` | `*_acquisitions.ts` |
-| AB1 | `acquisitions/`: `AcquisitionActionsPage`, `AcquisitionAlkuperatiedotPage`, `AcquisitionCultivationPurposePage`, `AcquisitionSeedSituationPage` | `app/(app)/acquisitions/[id]/{actions,alkuperatiedot,cultivation-purpose,seed-situation}` | `*_acquisitions.ts` |
-| AB2 | `acquisitions/`: `AcquisitionIdentificationsPage`, `AcquisitionInspectionsPage`, `AcquisitionSamplesPage` | `app/(app)/acquisitions/[id]/{identifications,inspections,samples}` | `*_acquisitions.ts` |
-| AB3 | `acquisitions/`: `AcquisitionDepartmentPage`, `AcquisitionTarkastusmerkintaPage`, plus `components/DepartmentsPanel.tsx` (replaces the F5 placeholder; keep its props) | `app/(app)/acquisitions/[id]/department/**` (incl. `DepartmentRow`, `DepartmentCard`), `components/SidebarDepartments.tsx`, `components/TarkastusmerkintaModal.tsx`, `lib/api/tarkastusmerkinta.ts` | `*_acquisitions.ts` |
-| PL | `placements/`: `PlacementsPage` | `app/(app)/osastolla/page.tsx` | `*_common.ts` (append under its own `placements` section only) |
-| REP | `reports/`: `ReportsPage` plus one component per report form in `reports/components/` (13 forms) | `app/(app)/reports/**`, `lib/reports/*` | `*_reports.ts` |
-| HPA | `home/`: `HomePage` (with recent changes table and charts); `profile/`: `ProfilePage`; `admin/`: `AdminPage` | `app/(app)/home`, `profile`, `admin`, `components/RecentChangesTable.tsx`, `lib/api/admin.ts` | `*_common.ts` (only the `home`, `profile` and `admin` sections) |
+| SUP | `suppliers/`: `SupplierListPage`, `SupplierNewPage`, `SupplierDetailPage`, `SupplierEditPage` | `app/(app)/suppliers/**`, `components/ui/SupplierForm.tsx`, `SearchBar`, `Pagination` | `suppliers.pages` in `*_suppliers.ts` |
+| TA | `taxa/`: `TaxonListPage`, `TaxonNewPage`, `TaxonOverviewPage`, `TaxonEditPage` | `app/(app)/taxa/page.tsx`, `taxa/new`, `taxa/[id]/page.tsx`, `taxa/[id]/edit`, `components/ui/TaxonForm.tsx`, `ReferenceBadge`, `SupplierBadge` | `taxa.pages.core` in `*_taxa.ts` |
+| TB1 | `taxa/`: `TaxonPropertiesPage`, `TaxonCultivationPage`, `TaxonEnvironmentalIndicatorPage`, `TaxonProtectionsPage`, `TaxonAgreementsPage` | `app/(app)/taxa/[id]/{properties,cultivation,environmental-indicator,protections,agreements}` | `taxa.pages.tb1` in `*_taxa.ts` |
+| TB2 | `taxa/`: `TaxonGlobalDistributionPage`, `TaxonFinlandDistributionPage`, `TaxonOriginalHabitatPage`, `TaxonFinnishHabitatPage`, `TaxonPlannedHabitatPage` | `app/(app)/taxa/[id]/{global-distribution,finland-distribution,original-habitat,finnish-habitat,planned-habitat}` | `taxa.pages.tb2` in `*_taxa.ts` |
+| TB3 | `taxa/`: `TaxonPlantUsesPage`, `TaxonOtherNamesPage`, `TaxonSynonymsPage`, `TaxonSamplesPage` | `app/(app)/taxa/[id]/{plant-uses,other-names,synonyms,samples}` | `taxa.pages.tb3` in `*_taxa.ts` |
+| AA | `acquisitions/`: `AcquisitionListPage`, `AcquisitionNewPage`, `AcquisitionOverviewPage` (renders `<DepartmentsPanel acquisitionId={id} />` where the old page showed `SidebarDepartments`), `TaxonAcquisitionNewPage`, `TaxonAcquisitionEditPage` | `app/(app)/acquisitions/page.tsx`, `acquisitions/new`, `acquisitions/[id]/page.tsx`, `taxa/[id]/acquisitions/**`, `components/ui/AcquisitionForm.tsx` | `acquisitions.pages.core` in `*_acquisitions.ts` |
+| AB1 | `acquisitions/`: `AcquisitionActionsPage`, `AcquisitionAlkuperatiedotPage`, `AcquisitionCultivationPurposePage`, `AcquisitionSeedSituationPage` | `app/(app)/acquisitions/[id]/{actions,alkuperatiedot,cultivation-purpose,seed-situation}` | `acquisitions.pages.ab1` in `*_acquisitions.ts` |
+| AB2 | `acquisitions/`: `AcquisitionIdentificationsPage`, `AcquisitionInspectionsPage`, `AcquisitionSamplesPage` | `app/(app)/acquisitions/[id]/{identifications,inspections,samples}` | `acquisitions.pages.ab2` in `*_acquisitions.ts` |
+| AB3 | `acquisitions/`: `AcquisitionDepartmentPage`, `AcquisitionTarkastusmerkintaPage`, plus `components/DepartmentsPanel.tsx` (replaces the F5 placeholder; keep its props) | `app/(app)/acquisitions/[id]/department/**` (incl. `DepartmentRow`, `DepartmentCard`), `components/SidebarDepartments.tsx`, `components/TarkastusmerkintaModal.tsx`, `lib/api/tarkastusmerkinta.ts` | `acquisitions.pages.ab3` in `*_acquisitions.ts` |
+| PL | `placements/`: `PlacementsPage` | `app/(app)/osastolla/page.tsx` | `placements` in `*_common.ts` |
+| REP | `reports/`: `ReportsPage` plus one component per report form in `reports/components/` (13 forms) | `app/(app)/reports/**`, `lib/reports/*` | `reports.pages` in `*_reports.ts` |
+| HPA | `home/`: `HomePage` (with recent changes table and charts); `profile/`: `ProfilePage`; `admin/`: `AdminPage` | `app/(app)/home`, `profile`, `admin`, `components/RecentChangesTable.tsx`, `lib/api/admin.ts` | `home` (existing; keep `home.overview`), `profile` and `admin` in `*_common.ts` |
 
 Notes for specific areas:
-- **Shared locale files.** TA and TB1–TB3 all edit `*_taxa.ts`, and AA and AB1–AB3 all edit `*_acquisitions.ts`. Add keys only inside the section for your own pages, and merge carefully. Conflicts there are expected and easy to resolve by keeping both.
+- **Shared locale files.** TA and TB1–TB3 all edit `*_taxa.ts`, AA and AB1–AB3 all edit `*_acquisitions.ts`, and PL and HPA both edit `*_common.ts`. Add keys only inside your own object (the table's last column; its `_owner` marker names you), so `t("taxa.pages.tb1.someKey")` style keys never collide. Merge conflicts there are easy to resolve by keeping both sides. Keys outside these objects belong to the foundation: read them, don't rename or remove them.
 - **REP:** the report output formatting in `lib/reports/formatters.ts` is carried over as is. Only the forms and the page are rebuilt. Check every report's output (download or print) against the old app with the same inputs.
 - **HPA:** charts keep `recharts`. Set chart colors from Astryx's data-visualization tokens (`npx astryx docs tokens`), not hex values.
 
@@ -405,7 +411,7 @@ Notes for specific areas:
 - Delete: any leftover placeholder text
 
 - [ ] **Step 1:** `grep -rn "Not migrated yet" src` returns nothing, and every Progress row except FIN is `done`.
-- [ ] **Step 2:** `npm test`, `npm run build`, `npm run lint` and `npx astryx doctor --built dist` pass on `migration/astryx`.
+- [ ] **Step 2:** `npm test`, `npm run build`, `npm run lint` and `npx astryx doctor --built .` pass on `migration/astryx`.
 - [ ] **Step 3:** Walk all 42 pages in both languages, logged out, as the test user and as the test admin. Write any gaps in Notes and fix or file them.
 - [ ] **Step 4:** Use the local backend to find leftover records whose names start with `TEST` (via each area's list search) and delete them. The two test logins stay unless the owner asks to remove them.
 - [ ] **Step 5:** Check that `README.md` explains how to start the backend (`fastapi dev`) and the frontend, and how to recreate test logins.
