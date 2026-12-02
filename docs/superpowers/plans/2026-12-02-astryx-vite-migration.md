@@ -67,7 +67,7 @@ Edit **only your own row**. Status is one of `todo`, `in progress`, `done` or `b
 | F2 | Replace Next.js with the Vite + Astryx skeleton | F1 | done | foundation-sdd | 2026-12-02 | Next.js removed. react-router 7.18.7 (v8 needs React >=19.2.7; React pinned 19.2.4). npm override pins @babel/plugin-transform-runtime so @vitejs/plugin-react installs. Theme loads via generated src/astryx-themes.ts. StyleX plugin wrapped to src/ only (vite.config.ts) — re-check on StyleX upgrade. |
 | F3 | Carry over lib, locales, language | F2 | done | foundation-sdd | 2026-12-02 | queryKeys: all=[area], list=[area,"list",params?], detail=[area,"detail",id], sub=[area,"detail",id,name], so invalidating detail also refreshes its subs. Astryx locales: en and fi-FI. Providers (Query, Language) are wired in main.tsx. |
 | F4 | Routes, placeholders, auth guards, login | F3 | in progress | foundation-sdd | 2026-12-02 | |
-| F5 | App shell, entity layouts, shared components | F4 | todo | | | |
+| F5 | App shell, entity layouts, shared components | F4 | in progress | foundation-sdd | 2026-12-02 | |
 | SUP | Suppliers | F5 | todo | | | |
 | TA | Taxa core | F5 | todo | | | |
 | TB1 | Taxa tabs 1 | F5 | todo | | | |
