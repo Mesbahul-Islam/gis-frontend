@@ -1,3 +1,4 @@
+import type { JSXElementConstructor, ReactElement } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -36,51 +37,57 @@ function renderAt(path: string) {
   return router;
 }
 
-// Every page path of the app, with concrete ids.
-const PAGE_PATHS = [
-  "/login",
-  "/home",
-  "/profile",
-  "/admin",
-  "/osastolla",
-  "/reports",
-  "/suppliers",
-  "/suppliers/new",
-  "/suppliers/5",
-  "/suppliers/5/edit",
-  "/taxa",
-  "/taxa/new",
-  "/taxa/7",
-  "/taxa/7/edit",
-  "/taxa/7/properties",
-  "/taxa/7/cultivation",
-  "/taxa/7/global-distribution",
-  "/taxa/7/finland-distribution",
-  "/taxa/7/original-habitat",
-  "/taxa/7/finnish-habitat",
-  "/taxa/7/planned-habitat",
-  "/taxa/7/environmental-indicator",
-  "/taxa/7/agreements",
-  "/taxa/7/synonyms",
-  "/taxa/7/other-names",
-  "/taxa/7/protections",
-  "/taxa/7/plant-uses",
-  "/taxa/7/samples",
-  "/taxa/7/acquisitions/new",
-  "/taxa/7/acquisitions/9/edit",
-  "/acquisitions",
-  "/acquisitions/new",
-  "/acquisitions/12",
-  "/acquisitions/12/alkuperatiedot",
-  "/acquisitions/12/cultivation-purpose",
-  "/acquisitions/12/department",
-  "/acquisitions/12/seed-situation",
-  "/acquisitions/12/actions",
-  "/acquisitions/12/identifications",
-  "/acquisitions/12/samples",
-  "/acquisitions/12/inspections",
-  "/acquisitions/12/department/3/tarkastusmerkinta",
+// Every page path of the app, with concrete ids, and the page it must render:
+// [path, default-export name of the page file, English heading].
+const PAGES: [string, string, string][] = [
+  ["/login", "LoginPage", "Login"],
+  ["/home", "HomePage", "Dashboard"],
+  ["/profile", "ProfilePage", "Profile"],
+  ["/admin", "AdminPage", "Admin"],
+  ["/osastolla", "PlacementsPage", "Placements"],
+  ["/reports", "ReportsPage", "Reports"],
+  ["/suppliers", "SupplierListPage", "Suppliers"],
+  ["/suppliers/new", "SupplierNewPage", "New Supplier"],
+  ["/suppliers/5", "SupplierDetailPage", "Supplier"],
+  ["/suppliers/5/edit", "SupplierEditPage", "Edit Supplier"],
+  ["/taxa", "TaxonListPage", "Taxa"],
+  ["/taxa/new", "TaxonNewPage", "New Taxon"],
+  ["/taxa/7", "TaxonOverviewPage", "Overview"],
+  ["/taxa/7/edit", "TaxonEditPage", "Edit Taxon"],
+  ["/taxa/7/properties", "TaxonPropertiesPage", "Properties"],
+  ["/taxa/7/cultivation", "TaxonCultivationPage", "Cultivation Data"],
+  ["/taxa/7/global-distribution", "TaxonGlobalDistributionPage", "Global Distribution"],
+  ["/taxa/7/finland-distribution", "TaxonFinlandDistributionPage", "Finland Distribution"],
+  ["/taxa/7/original-habitat", "TaxonOriginalHabitatPage", "Original Habitat"],
+  ["/taxa/7/finnish-habitat", "TaxonFinnishHabitatPage", "Finnish Habitat"],
+  ["/taxa/7/planned-habitat", "TaxonPlannedHabitatPage", "Planned Habitat"],
+  ["/taxa/7/environmental-indicator", "TaxonEnvironmentalIndicatorPage", "Environmental Indicator"],
+  ["/taxa/7/agreements", "TaxonAgreementsPage", "Agreements"],
+  ["/taxa/7/synonyms", "TaxonSynonymsPage", "Synonyms"],
+  ["/taxa/7/other-names", "TaxonOtherNamesPage", "Other Names"],
+  ["/taxa/7/protections", "TaxonProtectionsPage", "Protections"],
+  ["/taxa/7/plant-uses", "TaxonPlantUsesPage", "Plant Uses"],
+  ["/taxa/7/samples", "TaxonSamplesPage", "Samples"],
+  ["/taxa/7/acquisitions/new", "TaxonAcquisitionNewPage", "New Acquisition"],
+  ["/taxa/7/acquisitions/9/edit", "TaxonAcquisitionEditPage", "Edit Acquisition"],
+  ["/acquisitions", "AcquisitionListPage", "Acquisitions"],
+  ["/acquisitions/new", "AcquisitionNewPage", "New Acquisition"],
+  ["/acquisitions/12", "AcquisitionOverviewPage", "Overview"],
+  ["/acquisitions/12/alkuperatiedot", "AcquisitionAlkuperatiedotPage", "Origin Data"],
+  ["/acquisitions/12/cultivation-purpose", "AcquisitionCultivationPurposePage", "Cultivation Purpose"],
+  ["/acquisitions/12/department", "AcquisitionDepartmentPage", "Department"],
+  ["/acquisitions/12/seed-situation", "AcquisitionSeedSituationPage", "Seed Situation"],
+  ["/acquisitions/12/actions", "AcquisitionActionsPage", "Action Log"],
+  ["/acquisitions/12/identifications", "AcquisitionIdentificationsPage", "Identification Log"],
+  ["/acquisitions/12/samples", "AcquisitionSamplesPage", "Sample Information"],
+  ["/acquisitions/12/inspections", "AcquisitionInspectionsPage", "Inspections"],
+  [
+    "/acquisitions/12/department/3/tarkastusmerkinta",
+    "AcquisitionTarkastusmerkintaPage",
+    "Inspection Marks",
+  ],
 ];
+const PAGE_PATHS = PAGES.map(([path]) => path);
 
 beforeEach(() => {
   localStorage.clear();
@@ -93,7 +100,11 @@ describe("router", () => {
     expect(new Set(PAGE_PATHS).size).toBe(42);
   });
 
-  it.each(PAGE_PATHS)("every path resolves to a page: %s", async (path) => {
+  it("names 42 distinct page components", () => {
+    expect(new Set(PAGES.map(([, name]) => name)).size).toBe(42);
+  });
+
+  it.each(PAGES)("every path resolves to its page: %s -> %s", async (path, pageName, heading) => {
     setUser({ username: "admin", role_name: "admin" });
     const router = renderAt(path);
     await waitFor(() => expect(router.state.navigation.state).toBe("idle"));
@@ -101,8 +112,23 @@ describe("router", () => {
     expect(router.state.location.pathname).toBe(path);
     const last = router.state.matches[router.state.matches.length - 1];
     expect(last.route.path).not.toBe("*");
+    // The leaf route renders the default export of the contracted page file.
+    const element = last.route.element as ReactElement<unknown, JSXElementConstructor<unknown>>;
+    expect(element.type.name).toBe(pageName);
     expect(screen.queryByText(/Unexpected Application Error/i)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("heading").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+  });
+
+  it("all routes sit under one root route, with /login outside the app layout", () => {
+    expect(routeObjects).toHaveLength(1);
+    const [root] = routeObjects;
+    expect(root.id).toBe("root");
+    expect(root.path).toBeUndefined();
+    const children = root.children ?? [];
+    expect(children.map((r) => r.id ?? r.path)).toEqual(["/login", "app"]);
+    const app = children[1];
+    expect(app.path).toBe("/");
+    expect(app.children?.some((r) => r.path === "*")).toBe(true);
   });
 
   it("guarded path redirects to /login when logged out", async () => {

@@ -110,6 +110,8 @@ export const en_taxa = {
   climaticResistance: "Climatic Resistance",
   otherCultivationData: "Other Cultivation Data",
   
+  editTitle: "Edit Taxon",
+
   tabs: {
     overview: "Overview",
     properties: "Properties",

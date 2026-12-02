@@ -60,7 +60,7 @@ describe("LoginPage", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/home"));
     expect(localStorage.getItem("garden_token")).toBe("tok");
     expect(fetchMock.mock.calls[0][0]).toBe("/api/proxy/auth/token");
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.all("me") });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.all("me"), refetchType: "all" });
   });
 
   it("goes to a safe next path after login", async () => {

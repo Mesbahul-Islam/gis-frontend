@@ -20,15 +20,18 @@ export function RequireAuth() {
 /** Layout route: admins only. Logged-out users go to /login, other users to /home. */
 export function RequireAdmin() {
   const { t } = useLanguage();
-  const { data: user, isPending } = useCurrentUser();
+  const { data: user, isPending, isFetching } = useCurrentUser();
   if (!isAuthenticated()) return <LoginRedirect />;
-  if (isPending) {
+  // A cached non-admin answer (e.g. null from before login) may be refetching:
+  // wait for it before ruling the user out.
+  const isAdmin = user?.role_name === "admin";
+  if (isPending || (isFetching && !isAdmin)) {
     return (
       <Center padding={6}>
         <Spinner aria-label={t("common.loading", "Loading…")} />
       </Center>
     );
   }
-  if (user?.role_name !== "admin") return <Navigate to="/home" replace />;
+  if (!isAdmin) return <Navigate to="/home" replace />;
   return <Outlet />;
 }

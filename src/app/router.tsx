@@ -11,26 +11,33 @@ import { routes as acquisitionRoutes } from "@/features/acquisitions/routes";
 import NotFoundPage from "./NotFoundPage";
 
 /**
- * All routes. /login stands alone (no app shell); every other page sits under
- * the "app" root route, whose element F5 replaces with AppLayout.
+ * One root route holds everything. /login is a direct child, so it gets no
+ * app shell; every other page sits under the "app" layout route, whose
+ * element F5 replaces with AppLayout.
  */
 export const routeObjects: RouteObject[] = [
-  ...authRoutes,
   {
-    id: "app",
-    path: "/",
+    id: "root",
     element: <Outlet />,
     children: [
-      { index: true, element: <Navigate to="/home" replace /> },
-      ...homeRoutes,
-      ...profileRoutes,
-      ...adminRoutes,
-      ...placementRoutes,
-      ...reportRoutes,
-      ...supplierRoutes,
-      ...taxaRoutes,
-      ...acquisitionRoutes,
-      { path: "*", element: <NotFoundPage /> },
+      ...authRoutes,
+      {
+        id: "app",
+        path: "/",
+        element: <Outlet />,
+        children: [
+          { index: true, element: <Navigate to="/home" replace /> },
+          ...homeRoutes,
+          ...profileRoutes,
+          ...adminRoutes,
+          ...placementRoutes,
+          ...reportRoutes,
+          ...supplierRoutes,
+          ...taxaRoutes,
+          ...acquisitionRoutes,
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ];

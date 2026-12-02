@@ -32,7 +32,8 @@ export const fi = {
     notMigratedYet: "Ei vielä siirretty",
     loginFailed: "Kirjautuminen epäonnistui",
     loginMissingFields: "Anna käyttäjätunnus ja salasana.",
-    switchLanguage: "English (EN)"
+    switchLanguage: "English (EN)",
+    pageNotFound: "Sivua ei löytynyt"
   },
   sidebar: {
     dashboard: "Aloitussivu",

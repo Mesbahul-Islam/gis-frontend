@@ -32,7 +32,8 @@ export const en = {
     notMigratedYet: "Not migrated yet",
     loginFailed: "Login failed",
     loginMissingFields: "Enter your username and password.",
-    switchLanguage: "Suomi (FI)"
+    switchLanguage: "Suomi (FI)",
+    pageNotFound: "Page not found"
   },
   sidebar: {
     dashboard: "Dashboard",

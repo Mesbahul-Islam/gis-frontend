@@ -45,7 +45,9 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await login(username, password);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.all("me") });
+      // Nothing observes "me" on this page, so refetch inactive queries too:
+      // the guard on the next page must not see a stale null.
+      await queryClient.invalidateQueries({ queryKey: queryKeys.all("me"), refetchType: "all" });
       navigate(safeNextPath(searchParams.get("next")), { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : t("common.loginFailed", "Login failed"));

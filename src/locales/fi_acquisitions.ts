@@ -157,7 +157,9 @@ export const fi_acquisitions = {
     seedSituation: "Siemenien Tilanne",
     actionLog: "Toimenpiteet",
     identificationLog: "Määritykset",
-    sampleInformation: "Näytteet"
+    sampleInformation: "Näytteet",
+    inspections: "Tarkastukset",
+    tarkastusmerkinta: "Tarkastusmerkinnät"
   },
   sections: {
     identity: "Perustiedot",
