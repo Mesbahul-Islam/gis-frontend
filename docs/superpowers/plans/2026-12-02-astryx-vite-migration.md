@@ -399,8 +399,8 @@ Every area task may also create files under `src/features/<area>/components/` fo
 
 Notes for specific areas:
 - **Shared locale files.** TA and TB1–TB3 all edit `*_taxa.ts`, AA and AB1–AB3 all edit `*_acquisitions.ts`, and PL and HPA both edit `*_common.ts`. Add keys only inside your own object (the table's last column; its `_owner` marker names you), so `t("taxa.pages.tb1.someKey")` style keys never collide. Merge conflicts there are easy to resolve by keeping both sides. Keys outside these objects belong to the foundation: read them, don't rename or remove them.
-- **REP:** the report output formatting in `lib/reports/formatters.ts` is carried over as is. Only the forms and the page are rebuilt. Check every report's output (download or print) against the old app with the same inputs.
-- **HPA:** charts keep `recharts`. Set chart colors from Astryx's data-visualization tokens (`npx astryx docs tokens`), not hex values.
+- **REP:** the SQL report form is admin-only (see AGENTS.md "Security rules"); other reports stay public. The report output formatting in `lib/reports/formatters.ts` is carried over as is. Only the forms and the page are rebuilt. Check every report's output (download or print) against the old app with the same inputs.
+- **HPA:** the admin create-user form and the profile password change enforce 8–128 characters (see AGENTS.md "Security rules"). Charts keep `recharts`. Set chart colors from Astryx's data-visualization tokens (`npx astryx docs tokens`), not hex values.
 
 ---
 
