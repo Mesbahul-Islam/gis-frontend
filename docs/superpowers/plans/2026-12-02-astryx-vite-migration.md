@@ -90,11 +90,11 @@ Edit **only your own row**. Status is one of `todo`, `in progress`, `done` or `b
 
 1. **Claim your row.**
    - Pick a `todo` row whose "Depends on" rows are all `done`.
-   - `git fetch`, then `git worktree add --detach ../gis-frontend-claim-<id> origin/migration/astryx`, and `cd` there.
+   - Run from outside any worktree. Read-only or ref-only git commands against the main repo via `-C` are allowed (working in its checkout is not): `git -C /home/mesbahul/Documents/gis-frontend fetch`, then `git -C /home/mesbahul/Documents/gis-frontend worktree add --detach /home/mesbahul/Documents/gis-frontend-claim-<id> origin/migration/astryx`, and `cd /home/mesbahul/Documents/gis-frontend-claim-<id>`.
    - In this file, edit only your row: `in progress`, your agent or session name, today's date. Commit with `git commit -am "plan: claim <ID>"`.
-   - `git push origin HEAD:migration/astryx`. If the push is rejected: `git fetch`, then `git rebase origin/migration/astryx` (or recreate the claim worktree), re-check the row, and retry. If someone else claimed it first, pick another row.
-   - Remove the claim worktree: `git worktree remove ../gis-frontend-claim-<id>`.
-2. **Work in your own worktree.** `git worktree add ../gis-frontend-<id> -b migration/<id> origin/migration/astryx`, then `cd` there and run `npm install`. Never work in another agent's checkout.
+   - `git push origin HEAD:migration/astryx`. If the push is rejected (adjacent table rows conflict on rebase, so do not rebase): `cd` out, remove the claim worktree, recreate it from a fresh `origin/migration/astryx` (fetch first), re-check the row, and retry. If someone else claimed it first, pick another row.
+   - `cd` out of the claim worktree, then remove it: `git -C /home/mesbahul/Documents/gis-frontend worktree remove /home/mesbahul/Documents/gis-frontend-claim-<id>`.
+2. **Work in your own worktree.** `git -C /home/mesbahul/Documents/gis-frontend worktree add /home/mesbahul/Documents/gis-frontend-<id> -b migration/<id> origin/migration/astryx`, then `cd /home/mesbahul/Documents/gis-frontend-<id>` and run `npm install`. Never work in another agent's checkout.
 3. **Only touch the files listed in your task.**
    - If you need a change in a file you don't own (shared components, the shell, `src/lib/*`, another area), don't make it. Write it in your row's Notes and set the row to `blocked` if you can't continue without it.
    - F-tasks own shared files until FIN.
@@ -337,7 +337,7 @@ Guard notes:
 - `taxonTabs(id)` and `acquisitionTabs(id)`: `{ to; labelKey; end? }[]`, with the same tabs, order and label keys as the old `TaxonNav` and `AcquisitionNav` (read them on `master`).
 - `TaxonLayout` loads `getTaxon(id)` (`queryKeys.detail("taxa", id)`), shows the name with `PageHeader` and the tabs, then `<Outlet />`. `AcquisitionLayout` does the same with the acquisition getter.
 - `ErrorState({ error }: { error: unknown })`: an Astryx banner or alert showing `ApiError.detail`, or a generic `t()` message for other errors.
-- `EntityPicker<T>({ label, value, onChange, search: (q: string) => Promise<T[]>, getLabel: (t: T) => string, getKey: (t: T) => string | number, placeholder?, initialLabel? })`: an Astryx `Typeahead` with async search (`Selector` has no async search). It replaces `SearchableSelect` and `AutocompleteSearch`. `initialLabel` shows an edit form's existing reference while `value` is null.
+- `EntityPicker<T>({ label, value, onChange, search: (q: string) => Promise<T[]>, getLabel: (t: T) => string, getKey: (t: T) => string | number, placeholder?, initialLabel? })`: an Astryx `Typeahead` with async search (`Selector` has no async search). It replaces `SearchableSelect` and `AutocompleteSearch`. `initialLabel` shows an edit form's existing reference until the user picks or clears; the form holds the picked record in state (`T | null`, initially `null`) next to the id, passes it as `value`, and sets both in `onChange(record)`.
 - `PageHeader({ title, actions?, level? })`.
 - `ConfirmDelete({ open, onConfirm, onCancel, itemLabel })`: an Astryx `AlertDialog`.
 
@@ -374,7 +374,7 @@ Each area task follows the same steps. Only the files and page lists differ.
 - [ ] **Step 3:** Replace each placeholder page with the real page.
   - Follow the "Foundation contracts" in `AGENTS.md`.
   - Loading goes through `useQuery`, keyed by the area of the API resource. Saving goes through `useMutation`, calling `invalidateAreas(queryClient, ...)` on success for every area the save changes, `home` included.
-  - Errors go through `ErrorState`, deletes through `ConfirmDelete`, lookups through `EntityPicker` (edit forms pass `initialLabel`), and dates through `DateInput`.
+  - Errors go through `ErrorState`, deletes through `ConfirmDelete`, lookups through `EntityPicker` (edit forms hold the picked record in state next to the id, pass it as `value`, and pass `initialLabel` for the existing record until the user picks), and dates through `DateInput`.
   - Forms open in an Astryx `Dialog` (`purpose="form"`) where the old page used `Modal`.
 - [ ] **Step 4:** Add any missing translation keys to your own locale object (the table's last column) in both `en_*.ts` and `fi_*.ts`, and nowhere else. Keep its `_owner` marker.
 - [ ] **Step 5:** Run the area checklist (above) for every page.

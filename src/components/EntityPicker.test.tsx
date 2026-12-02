@@ -159,6 +159,39 @@ describe("EntityPicker", () => {
       expect(tokens("Quercus robur")).toHaveLength(0);
     });
 
+    it("documented edit-form pattern: record state + id, value starts null with initialLabel", async () => {
+      const ids: number[] = [];
+      function EditForm() {
+        const [fkId, setFkId] = useState(7);
+        const [picked, setPicked] = useState<Taxon | null>(null);
+        ids.push(fkId);
+        return (
+          <LanguageProvider>
+            <EntityPicker<Taxon>
+              label="Taxon"
+              value={picked}
+              initialLabel="Old"
+              onChange={(t) => {
+                setPicked(t);
+                setFkId(t ? t.taksonin_nro : 0);
+              }}
+              search={fakeSearch()}
+              getLabel={(t) => t.tieteellinen_nimi}
+              getKey={(t) => t.taksonin_nro}
+            />
+          </LanguageProvider>
+        );
+      }
+      const user = userEvent.setup();
+      render(<EditForm />);
+      expect(tokens("Old").length).toBeGreaterThan(0);
+      await user.type(screen.getByRole("combobox", { name: /Taxon/ }), "betula");
+      await user.click(await screen.findByRole("option", { name: "Betula pendula" }));
+      expect(tokens("Betula pendula").length).toBeGreaterThan(0);
+      expect(tokens("Old")).toHaveLength(0);
+      expect(ids[ids.length - 1]).toBe(3);
+    });
+
     it("a value wins over initialLabel", () => {
       render(
         <Harness search={fakeSearch()} onChange={vi.fn()} initial={TAXA[0]} initialLabel="Quercus robur" />,
