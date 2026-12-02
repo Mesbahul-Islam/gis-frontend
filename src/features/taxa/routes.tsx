@@ -1,5 +1,5 @@
 import type { RouteObject } from "react-router";
-import { RequireAuth } from "@/app/guards";
+import { RequireAuth, RequireStaff } from "@/app/guards";
 import { TaxonLayout } from "./components/TaxonLayout";
 import TaxonListPage from "./pages/TaxonListPage";
 import TaxonNewPage from "./pages/TaxonNewPage";
@@ -20,15 +20,21 @@ import TaxonProtectionsPage from "./pages/TaxonProtectionsPage";
 import TaxonPlantUsesPage from "./pages/TaxonPlantUsesPage";
 import TaxonSamplesPage from "./pages/TaxonSamplesPage";
 
-// The whole of /taxa needs a login, as the old taxa layout did.
+// The whole of /taxa needs a login, as the old taxa layout did; new/edit need staff.
 // /taxa/:id/acquisitions/... live in the acquisitions routes (also guarded).
 export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
       { path: "taxa", element: <TaxonListPage /> },
-      { path: "taxa/new", element: <TaxonNewPage /> },
-      { path: "taxa/:id/edit", element: <TaxonEditPage /> },
+      {
+        // Creating and editing taxa: staff and the owner only.
+        element: <RequireStaff />,
+        children: [
+          { path: "taxa/new", element: <TaxonNewPage /> },
+          { path: "taxa/:id/edit", element: <TaxonEditPage /> },
+        ],
+      },
       {
         path: "taxa/:id",
         element: <TaxonLayout />,

@@ -15,11 +15,13 @@
 - **API client:** always use the centralized `apiFetch` helper from `@/lib/api/client` for network requests.
 - **Primary keys on create (422 errors):** the backend validates Pydantic models strictly. In POST payloads that create records (for example `naytteen_nro`, `hankintaID`, `synonyymin_nro`), send primary-key fields as `0`, never `null` or `undefined`, or the backend returns `422 Unprocessable Entity`.
 - **Missing HTTP methods (405 errors):** if a request returns `405 Method Not Allowed`, check that the FastAPI route file registers the needed `@router.post`, `@router.put` or `@router.delete` endpoint. Do not edit backend code yourself; report it.
-- **Security rules (backend branch `security/hardening`):**
-  - Every create, edit and delete needs login. That includes the `lista_*` lookup tables, so always call `apiFetch` with `auth: true` for writes. Only show write actions (Add, Edit, Delete buttons) to logged-in users.
-  - `/kayttajatiedot` needs login, and `/cache-stats` is admin-only.
-  - The SQL report (`POST /raportit/sql`) is **admin-only**. It accepts one `SELECT`/`WITH` statement, with no `;` inside, no comments and no `users` table. Show the SQL report form only when `useCurrentUser().data?.role_name === "admin"`, and show the backend's 400 `detail` through `ErrorState`.
-  - Passwords must be 8–128 characters. Create-user and change-password forms should check this before sending and still show the backend's 422.
+- **Roles and security rules (backend branch `security/hardening`):**
+  - Three roles. `admin` is the **garden owner** (always show it as "Owner": `t(roleLabelKey(role))`, keys `roles.*`). `staff` is garden staff. `user` is the public: they may log in and read, but **never change garden data**.
+  - Every create, edit and delete needs `staff` or `admin`; the backend returns 403 for public users. Call `apiFetch` with `auth: true` for every write.
+  - In the UI, show Add, Edit and Delete actions only when `canEdit(user)` from `@/features/auth/roles` is true (`const { data: user } = useCurrentUser()`). Create and edit pages already sit behind `RequireStaff` in the routes.
+  - Owner-only: user management (`/admin`, `/auth/users`), the SQL report and `/cache-stats`. Use `isOwner(user)` to show them.
+  - `/kayttajatiedot` (staff names) needs login.
+  - The SQL report (`POST /raportit/sql`) accepts one `SELECT`/`WITH` statement, with no `;` inside, no comments and no `users` table. Show the backend's 400 `detail` through `ErrorState`.
   - The UI hiding something is not a security control. The backend decides; the UI just mustn't offer actions that will fail.
   - Never render HTML from data (`dangerouslySetInnerHTML`, `innerHTML`), never build URLs for `href` from record fields without checking they're relative paths, and never log tokens.
 

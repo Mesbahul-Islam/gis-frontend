@@ -1,5 +1,5 @@
 import type { RouteObject } from "react-router";
-import { RequireAuth } from "@/app/guards";
+import { RequireStaff } from "@/app/guards";
 import { AcquisitionLayout } from "./components/AcquisitionLayout";
 import AcquisitionListPage from "./pages/AcquisitionListPage";
 import AcquisitionNewPage from "./pages/AcquisitionNewPage";
@@ -38,7 +38,8 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    element: <RequireAuth />,
+    // Creating and editing acquisitions: staff and the owner only.
+    element: <RequireStaff />,
     children: [
       { path: "acquisitions/new", element: <AcquisitionNewPage /> },
       // Taxon-scoped acquisition forms sit beside the taxon layout, not inside it.

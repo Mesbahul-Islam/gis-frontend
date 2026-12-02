@@ -102,4 +102,10 @@ export const en = {
   placements: { _owner: "PL" },
   profile: { _owner: "HPA" },
   admin: { _owner: "HPA" },
+  roles: {
+    admin: "Owner",
+    staff: "Staff",
+    user: "Public user",
+    unknown: "Unknown role",
+  },
 };

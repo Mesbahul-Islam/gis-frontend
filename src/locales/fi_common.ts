@@ -102,4 +102,10 @@ export const fi = {
   placements: { _owner: "PL" },
   profile: { _owner: "HPA" },
   admin: { _owner: "HPA" },
+  roles: {
+    admin: "Omistaja",
+    staff: "Henkilökunta",
+    user: "Yleisökäyttäjä",
+    unknown: "Tuntematon rooli",
+  },
 };
