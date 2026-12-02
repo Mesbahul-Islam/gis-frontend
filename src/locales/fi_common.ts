@@ -28,7 +28,11 @@ export const fi = {
     selectAll: "Valitse kaikki",
     search: "Hae...",
     username: "Käyttäjätunnus",
-    password: "Salasana"
+    password: "Salasana",
+    notMigratedYet: "Ei vielä siirretty",
+    loginFailed: "Kirjautuminen epäonnistui",
+    loginMissingFields: "Anna käyttäjätunnus ja salasana.",
+    switchLanguage: "English (EN)"
   },
   sidebar: {
     dashboard: "Aloitussivu",
