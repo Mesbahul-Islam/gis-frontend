@@ -14,7 +14,8 @@ export function TaxonLayout() {
   });
   return (
     <EntityLayout
-      title={data?.tieteellinen_nimi}
+      // Never an empty heading: fall back to the id.
+      title={data?.tieteellinen_nimi?.trim() || id}
       isPending={isPending}
       error={error}
       tabs={taxonTabs(id)}

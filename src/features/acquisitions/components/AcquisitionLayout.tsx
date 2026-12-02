@@ -16,7 +16,7 @@ export function AcquisitionLayout() {
   });
   return (
     <EntityLayout
-      title={t("acquisitions.acquisitionNumberHeading", { id: data?.hankintanumero ?? id })}
+      title={t("acquisitions.acquisitionNumberHeading", { id: data?.hankintanumero?.trim() || id })}
       isPending={isPending}
       error={error}
       tabs={acquisitionTabs(id)}

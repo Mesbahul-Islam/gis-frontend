@@ -40,7 +40,8 @@ const NAV_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
 /**
  * The app frame for every page except /login: a collapsible side navigation
  * (built from `navItems`, with the current taxon's or acquisition's tabs as a
- * sub-list), the account section, the language switch, and the page.
+ * sub-list), the account section, the language switch, and the page. AppShell
+ * owns the page padding; pages add none.
  */
 export function AppLayout() {
   const { t, language, setLanguage } = useLanguage();
@@ -81,7 +82,9 @@ export function AppLayout() {
 
   return (
     <AppShell
-      contentPadding={0}
+      // The single owner of page padding: the side-nav template's content inset (6).
+      // Pages never add outer padding of their own.
+      contentPadding={6}
       sideNav={
         <SideNav
           collapsible

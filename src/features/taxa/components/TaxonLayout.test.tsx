@@ -52,12 +52,20 @@ describe("TaxonLayout", () => {
   it("loads the taxon and shows its name, the tabs and the page", async () => {
     fetchMock.mockResolvedValue(json(200, { taksonin_nro: 7, tieteellinen_nimi: "Abies alba" }));
     renderLayout("/taxa/7/properties");
-    expect(await screen.findByRole("heading", { name: "Abies alba" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Abies alba" })).toBeInTheDocument();
+    // The tab page owns the only h1.
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/proxy/taksoni/7", expect.anything());
     expect(screen.getByRole("link", { name: "Properties" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/taxa/7");
     expect(screen.getAllByRole("link")).toHaveLength(15);
     expect(screen.getByText("tab page")).toBeInTheDocument();
+  });
+
+  it("falls back to the id when the scientific name is empty", async () => {
+    fetchMock.mockResolvedValue(json(200, { taksonin_nro: 7, tieteellinen_nimi: "  " }));
+    renderLayout("/taxa/7");
+    expect(await screen.findByRole("heading", { level: 2, name: "7" })).toBeInTheDocument();
   });
 
   it("shows a loading state while the taxon loads", () => {
@@ -79,10 +87,18 @@ describe("AcquisitionLayout", () => {
   it("loads the acquisition and shows its number, the tabs and the page", async () => {
     fetchMock.mockResolvedValue(json(200, { hankintaID: 12, hankintanumero: "2005-0012" }));
     renderLayout("/acquisitions/12");
-    expect(await screen.findByRole("heading", { name: "Acquisition 2005-0012" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Acquisition 2005-0012" }),
+    ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/proxy/hankintatiedot/12", expect.anything());
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "true");
     expect(screen.getAllByRole("link")).toHaveLength(9);
+  });
+
+  it("falls back to the id when the acquisition number is empty", async () => {
+    fetchMock.mockResolvedValue(json(200, { hankintaID: 12, hankintanumero: null }));
+    renderLayout("/acquisitions/12");
+    expect(await screen.findByRole("heading", { level: 2, name: "Acquisition 12" })).toBeInTheDocument();
   });
 
   it("on error shows ErrorState and still the tabs", async () => {

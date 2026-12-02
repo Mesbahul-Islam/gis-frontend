@@ -34,10 +34,11 @@ export function EntityLayout({
         <Spinner aria-label={t("common.loading", "Loading…")} />
       </Center>
     );
-  else header = <PageHeader title={title} />;
+  // The tab page below owns the h1; the entity name is a level-2 heading.
+  else header = <PageHeader title={title} level={2} />;
 
   return (
-    <VStack gap={4} paddingInline={6} paddingBlockStart={6}>
+    <VStack gap={4}>
       {header}
       <EntityTabs tabs={tabs} />
       <Outlet />

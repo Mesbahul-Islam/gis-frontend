@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 export function PlaceholderPage({ title }: { title: string }) {
   const { t } = useLanguage();
   return (
-    <VStack gap={2} padding={6}>
+    <VStack gap={2}>
       <Heading level={1}>{title}</Heading>
       <Text color="secondary">{t("common.notMigratedYet", "Not migrated yet")}</Text>
     </VStack>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { EntityPicker } from "./EntityPicker";
@@ -64,17 +64,48 @@ describe("EntityPicker", () => {
     expect(onChange).toHaveBeenLastCalledWith(TAXA[1]);
   });
 
-  it("debounces: one search for a quickly typed query", async () => {
-    const search = fakeSearch();
-    const user = userEvent.setup();
-    render(<Harness search={search} onChange={vi.fn()} />);
+  describe("debounce (250 ms)", () => {
+    // Fake only the timeout clock the debounce uses; animation frames stay real.
+    beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+    afterEach(() => vi.useRealTimers());
 
-    await user.type(screen.getByRole("combobox", { name: /Taxon/ }), "betu");
-    await waitFor(() => expect(search).toHaveBeenCalledWith("betu"));
-    // Wait past another debounce window: no late search for a partial query.
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const typedQueries = search.mock.calls.map(([q]) => q).filter((q) => q !== "");
-    expect(typedQueries).toEqual(["betu"]);
+    /** The queries searched for typed text (the focus bootstrap searches ""). */
+    const typed = (search: ReturnType<typeof fakeSearch>) =>
+      search.mock.calls.map(([q]) => q).filter((q) => q !== "");
+
+    it("no search before 250 ms, exactly one after, with the last query", async () => {
+      const search = fakeSearch();
+      render(<Harness search={search} onChange={vi.fn()} />);
+      const input = screen.getByRole("combobox", { name: /Taxon/ });
+
+      // Four keystrokes in a row, no time between them.
+      for (const value of ["b", "be", "bet", "betu"]) fireEvent.change(input, { target: { value } });
+      expect(typed(search)).toEqual([]);
+      await act(() => vi.advanceTimersByTimeAsync(249));
+      expect(typed(search)).toEqual([]);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(typed(search)).toEqual(["betu"]);
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(typed(search)).toEqual(["betu"]);
+    });
+
+    it("typing faster than the debounce gives a single call with the last query", async () => {
+      const search = fakeSearch();
+      render(<Harness search={search} onChange={vi.fn()} />);
+      const input = screen.getByRole("combobox", { name: /Taxon/ });
+
+      fireEvent.change(input, { target: { value: "a" } });
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      fireEvent.change(input, { target: { value: "ab" } });
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      fireEvent.change(input, { target: { value: "abi" } });
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(typed(search)).toEqual([]);
+      await act(() => vi.advanceTimersByTimeAsync(50));
+      expect(typed(search)).toEqual(["abi"]);
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(typed(search)).toEqual(["abi"]);
+    });
   });
 
   it("shows the selected value's label and clears it", async () => {
