@@ -37,5 +37,8 @@ export const en_suppliers = {
     contactPerson: "Contact person",
     email: "Email",
     website: "Website"
-  }
+  },
+
+  // Page strings of task SUP. Add keys only here.
+  pages: { _owner: "SUP" },
 };

@@ -37,5 +37,8 @@ export const fi_suppliers = {
     contactPerson: "Kontaktihenkilö",
     email: "E-mail",
     website: "Web-sivut"
-  }
+  },
+
+  // Page strings of task SUP. Add keys only here.
+  pages: { _owner: "SUP" },
 };

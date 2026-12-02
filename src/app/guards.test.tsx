@@ -1,3 +1,4 @@
+import type { JSXElementConstructor, ReactElement } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -37,6 +38,28 @@ function renderApp(client: QueryClient, path: string) {
   return router;
 }
 
+/** Name of the page component the deepest matched route renders (not its heading, which AdminPage's owner may change). */
+function leafName(router: ReturnType<typeof createMemoryRouter>) {
+  const last = router.state.matches[router.state.matches.length - 1];
+  return (last.route.element as ReactElement<unknown, JSXElementConstructor<unknown>>).type.name;
+}
+
+/**
+ * Waits until the current user is loaded as an admin and the guard has decided,
+ * then checks it let the user stay on AdminPage. Checks the page by component
+ * name, not by its heading, which the page's owner may change.
+ */
+async function adminPageShown(router: ReturnType<typeof createMemoryRouter>, client: QueryClient) {
+  await waitFor(() =>
+    expect(client.getQueryData(queryKeys.detail("me", "current"))).toMatchObject({ role_name: "admin" }),
+  );
+  await waitFor(() => expect(router.state.location.pathname).toBe("/admin"));
+  // Give a wrong redirect the chance to happen before checking it did not.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(router.state.location.pathname).toBe("/admin");
+  expect(leafName(router)).toBe("AdminPage");
+}
+
 function newClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
 }
@@ -62,8 +85,7 @@ describe("RequireAdmin with the real useCurrentUser", () => {
     await client.invalidateQueries({ queryKey: queryKeys.all("me") });
 
     const router = renderApp(client, "/admin");
-    expect(await screen.findByRole("heading", { level: 1, name: "Admin" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/admin");
+    await adminPageShown(router, client);
   });
 
   it("an admin logging in from /admin ends on /admin", async () => {
@@ -77,8 +99,7 @@ describe("RequireAdmin with the real useCurrentUser", () => {
     await user.type(screen.getByLabelText(/Password/), "secret");
     await user.click(screen.getByRole("button", { name: "Login" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Admin" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/admin");
+    await adminPageShown(router, client);
   });
 
   it("still sends a logged-in non-admin to /home", async () => {

@@ -184,5 +184,13 @@ export const fi_acquisitions = {
   },
   searchTaxon: "Etsi taksoni…",
   searchSupplier: "Etsi lähettäjä…",
-  searchFamily: "Etsi heimo…"
+  searchFamily: "Etsi heimo…",
+
+  // Page strings, one object per area task. Add keys only to your own object.
+  pages: {
+    core: { _owner: "AA" },
+    ab1: { _owner: "AB1" },
+    ab2: { _owner: "AB2" },
+    ab3: { _owner: "AB3" },
+  },
 };

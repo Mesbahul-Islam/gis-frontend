@@ -53,7 +53,9 @@ export const en = {
     menu: "Menu",
     account: "Account"
   },
+  // HPA owns the existing `home` object (it already holds the old dashboard strings).
   home: {
+    _owner: "HPA",
     overview: "Garden Information System",
     welcome: "Welcome",
     quickStats: "Quick Stats",
@@ -94,5 +96,10 @@ export const en = {
     sortAsc: "Least First",
     location: "Location",
     department: "Department",
-  }
+  },
+
+  // Page strings, one object per area task. Add keys only to your own object.
+  placements: { _owner: "PL" },
+  profile: { _owner: "HPA" },
+  admin: { _owner: "HPA" },
 };

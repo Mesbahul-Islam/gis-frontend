@@ -16,10 +16,12 @@ function Harness({
   search,
   onChange,
   initial = null,
+  initialLabel,
 }: {
   search: (q: string) => Promise<Taxon[]>;
   onChange: (t: Taxon | null) => void;
   initial?: Taxon | null;
+  initialLabel?: string;
 }) {
   const [value, setValue] = useState<Taxon | null>(initial);
   return (
@@ -35,6 +37,7 @@ function Harness({
         getLabel={(t) => t.tieteellinen_nimi}
         getKey={(t) => t.taksonin_nro}
         placeholder="Search taxa"
+        initialLabel={initialLabel}
       />
     </LanguageProvider>
   );
@@ -121,5 +124,47 @@ describe("EntityPicker", () => {
       .queryAllByText("Betula pendula")
       .filter((el) => !el.closest('[role="option"]'));
     expect(outsideOptions).toHaveLength(0);
+  });
+
+  describe("initialLabel (edit forms)", () => {
+    /** Copies of `text` outside the result list, i.e. the field's own token. */
+    const tokens = (text: string) =>
+      screen.queryAllByText(text).filter((el) => !el.closest('[role="option"]'));
+
+    it("shows the existing reference's label while value is null", () => {
+      render(<Harness search={fakeSearch()} onChange={vi.fn()} initialLabel="Quercus robur" />);
+      expect(tokens("Quercus robur").length).toBeGreaterThan(0);
+    });
+
+    it("clearing it calls onChange(null) and hides the label for good", async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(<Harness search={fakeSearch()} onChange={onChange} initialLabel="Quercus robur" />);
+      await user.click(screen.getByRole("button", { name: /clear/i }));
+      expect(onChange).toHaveBeenLastCalledWith(null);
+      expect(tokens("Quercus robur")).toHaveLength(0);
+    });
+
+    it("picking a record replaces it, and clearing that does not bring it back", async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(<Harness search={fakeSearch()} onChange={onChange} initialLabel="Quercus robur" />);
+      await user.click(screen.getByRole("button", { name: /clear/i }));
+      await user.type(screen.getByRole("combobox", { name: /Taxon/ }), "betula");
+      await user.click(await screen.findByRole("option", { name: "Betula pendula" }));
+      expect(onChange).toHaveBeenLastCalledWith(TAXA[2]);
+      expect(tokens("Quercus robur")).toHaveLength(0);
+      await user.click(screen.getByRole("button", { name: /clear/i }));
+      expect(onChange).toHaveBeenLastCalledWith(null);
+      expect(tokens("Quercus robur")).toHaveLength(0);
+    });
+
+    it("a value wins over initialLabel", () => {
+      render(
+        <Harness search={fakeSearch()} onChange={vi.fn()} initial={TAXA[0]} initialLabel="Quercus robur" />,
+      );
+      expect(tokens("Abies alba").length).toBeGreaterThan(0);
+      expect(tokens("Quercus robur")).toHaveLength(0);
+    });
   });
 });

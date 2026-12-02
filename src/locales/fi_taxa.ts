@@ -128,5 +128,13 @@ export const fi_taxa = {
     protections: "Rauhoitukset",
     plantUses: "Käyttötarkoitus",
     samples: "Näytteet",
-  }
+  },
+
+  // Page strings, one object per area task. Add keys only to your own object.
+  pages: {
+    core: { _owner: "TA" },
+    tb1: { _owner: "TB1" },
+    tb2: { _owner: "TB2" },
+    tb3: { _owner: "TB3" },
+  },
 };

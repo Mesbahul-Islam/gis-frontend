@@ -140,5 +140,8 @@ export const en_reports = {
     searchCollection: "Search special collection…",
     enterSqlQuery: "Enter SQL SELECT query…",
     sqlWarning: "Only SELECT statements are permitted for safety reasons.",
-  }
+  },
+
+  // Page strings of task REP. Add keys only here.
+  pages: { _owner: "REP" },
 };
