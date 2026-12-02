@@ -63,7 +63,7 @@ Edit **only your own row**. Status is one of `todo`, `in progress`, `done` or `b
 
 | ID | Task | Depends on | Status | Agent | Date | Notes |
 |----|------|-----------|--------|-------|------|-------|
-| F1 | Local backend test setup | none | in progress | foundation-sdd | 2026-12-02 | |
+| F1 | Local backend test setup | none | done | foundation-sdd | 2026-12-02 | Backup at sqlite-backup/puutarhakanta2005.backup-2026-12-02.sqlite. Test users test_admin and test_user (ids 15, 16); logins in .env.test.local. ORM insert fails on users.id, so the script uses a Core insert. |
 | F2 | Replace Next.js with the Vite + Astryx skeleton | F1 | todo | | | |
 | F3 | Carry over lib, locales, language | F2 | todo | | | |
 | F4 | Routes, placeholders, auth guards, login | F3 | todo | | | |
