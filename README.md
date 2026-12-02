@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Garden Information System (gis-frontend)
 
-## Getting Started
+A Vite + React single-page app for managing botanical-garden data, built with the Astryx design system. It talks to the local FastAPI backend.
 
-First, run the development server:
+## Run it locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Start the backend (port 8000, routes under `/api`):
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   cd /home/mesbahul/Documents/newest_wunikko/api
+   .venv/bin/fastapi dev app/main.py
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Start the frontend:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-## Learn More
+   Open http://localhost:5173. The dev server proxies `/api/proxy/*` to `VITE_GARDEN_API_URL`, which defaults to `http://127.0.0.1:8000/api`.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command           | What it does                                  |
+| ----------------- | --------------------------------------------- |
+| `npm run dev`     | Start the Vite dev server                     |
+| `npm run build`   | Type-check and build to `dist/`               |
+| `npm run preview` | Serve the built `dist/` locally               |
+| `npm run lint`    | Run ESLint                                    |
+| `npm test`        | Run the Vitest suite once                     |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+After a build, `npx astryx doctor --built dist` checks the Astryx setup.
 
-## Deploy on Vercel
+## Test logins
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Test logins live in `.env.test.local` (ignored by git), created by `scripts/add_test_users.py`. Never print, copy or commit their values.
