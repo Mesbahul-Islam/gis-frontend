@@ -33,7 +33,10 @@ export const fi = {
     loginFailed: "Kirjautuminen epäonnistui",
     loginMissingFields: "Anna käyttäjätunnus ja salasana.",
     switchLanguage: "English (EN)",
-    pageNotFound: "Sivua ei löytynyt"
+    pageNotFound: "Sivua ei löytynyt",
+    genericError: "Jokin meni vikaan. Yritä uudelleen.",
+    confirmDeleteTitle: "Poistetaanko {item}?",
+    confirmDeleteDescription: "Tätä ei voi perua."
   },
   sidebar: {
     dashboard: "Aloitussivu",
@@ -45,7 +48,10 @@ export const fi = {
     login: "Kirjaudu",
     logout: "Kirjaudu ulos",
     profile: "Profiili",
-    admin: "Ylläpito"
+    admin: "Ylläpito",
+    appName: "GIS",
+    menu: "Valikko",
+    account: "Tili"
   },
   home: {
     overview: "Garden Information System",

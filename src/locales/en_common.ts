@@ -33,7 +33,10 @@ export const en = {
     loginFailed: "Login failed",
     loginMissingFields: "Enter your username and password.",
     switchLanguage: "Suomi (FI)",
-    pageNotFound: "Page not found"
+    pageNotFound: "Page not found",
+    genericError: "Something went wrong. Please try again.",
+    confirmDeleteTitle: "Delete {item}?",
+    confirmDeleteDescription: "This cannot be undone."
   },
   sidebar: {
     dashboard: "Dashboard",
@@ -45,7 +48,10 @@ export const en = {
     login: "Login",
     logout: "Logout",
     profile: "Profile",
-    admin: "Admin"
+    admin: "Admin",
+    appName: "GIS",
+    menu: "Menu",
+    account: "Account"
   },
   home: {
     overview: "Garden Information System",

@@ -1,5 +1,6 @@
-import { Outlet, type RouteObject } from "react-router";
+import type { RouteObject } from "react-router";
 import { RequireAuth } from "@/app/guards";
+import { AcquisitionLayout } from "./components/AcquisitionLayout";
 import AcquisitionListPage from "./pages/AcquisitionListPage";
 import AcquisitionNewPage from "./pages/AcquisitionNewPage";
 import AcquisitionOverviewPage from "./pages/AcquisitionOverviewPage";
@@ -19,8 +20,7 @@ export const routes: RouteObject[] = [
   { path: "acquisitions", element: <AcquisitionListPage /> },
   {
     path: "acquisitions/:id",
-    // F5 replaces this with AcquisitionLayout.
-    element: <Outlet />,
+    element: <AcquisitionLayout />,
     children: [
       { index: true, element: <AcquisitionOverviewPage /> },
       { path: "alkuperatiedot", element: <AcquisitionAlkuperatiedotPage /> },

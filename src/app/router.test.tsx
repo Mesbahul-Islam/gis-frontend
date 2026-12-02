@@ -117,6 +117,8 @@ describe("router", () => {
     expect(element.type.name).toBe(pageName);
     expect(screen.queryByText(/Unexpected Application Error/i)).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+    // The page's title is its only h1 (layouts use level 2 for the entity name).
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
   it("all routes sit under one root route, with /login outside the app layout", () => {

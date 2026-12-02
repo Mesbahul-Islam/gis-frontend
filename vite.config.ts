@@ -55,6 +55,18 @@ export default defineConfig(({ mode }) => {
           target: apiUrl.origin,
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api\/proxy/, apiPath),
+          // The backend redirects a missing trailing slash (307) to its own
+          // absolute URL, which the browser would then call directly and block
+          // (CORS). Point such redirects back through this proxy.
+          configure: (proxy) => {
+            const backendApi = `${apiUrl.origin}${apiPath}`;
+            proxy.on("proxyRes", (proxyRes) => {
+              const location = proxyRes.headers.location;
+              if (location?.startsWith(`${backendApi}/`) || location === backendApi) {
+                proxyRes.headers.location = `/api/proxy${location.slice(backendApi.length)}`;
+              }
+            });
+          },
         },
       },
     },

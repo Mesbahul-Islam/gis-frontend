@@ -1,5 +1,6 @@
-import { Outlet, type RouteObject } from "react-router";
+import type { RouteObject } from "react-router";
 import { RequireAuth } from "@/app/guards";
+import { TaxonLayout } from "./components/TaxonLayout";
 import TaxonListPage from "./pages/TaxonListPage";
 import TaxonNewPage from "./pages/TaxonNewPage";
 import TaxonOverviewPage from "./pages/TaxonOverviewPage";
@@ -30,8 +31,7 @@ export const routes: RouteObject[] = [
       { path: "taxa/:id/edit", element: <TaxonEditPage /> },
       {
         path: "taxa/:id",
-        // F5 replaces this with TaxonLayout.
-        element: <Outlet />,
+        element: <TaxonLayout />,
         children: [
           { index: true, element: <TaxonOverviewPage /> },
           { path: "properties", element: <TaxonPropertiesPage /> },

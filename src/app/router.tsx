@@ -9,11 +9,11 @@ import { routes as supplierRoutes } from "@/features/suppliers/routes";
 import { routes as taxaRoutes } from "@/features/taxa/routes";
 import { routes as acquisitionRoutes } from "@/features/acquisitions/routes";
 import NotFoundPage from "./NotFoundPage";
+import { AppLayout } from "./shell/AppLayout";
 
 /**
  * One root route holds everything. /login is a direct child, so it gets no
- * app shell; every other page sits under the "app" layout route, whose
- * element F5 replaces with AppLayout.
+ * app shell; every other page sits under the "app" layout route, AppLayout.
  */
 export const routeObjects: RouteObject[] = [
   {
@@ -24,7 +24,7 @@ export const routeObjects: RouteObject[] = [
       {
         id: "app",
         path: "/",
-        element: <Outlet />,
+        element: <AppLayout />,
         children: [
           { index: true, element: <Navigate to="/home" replace /> },
           ...homeRoutes,
